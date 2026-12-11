@@ -14,7 +14,7 @@ import { StudentSearchComponent } from '@/app/components/shared/student-search/s
 import { StudentSearchResult } from '@/app/models/student.model';
 import { FlatpickrDirective, provideFlatpickrDefaults } from 'angularx-flatpickr';
 import { Hungarian } from 'flatpickr/dist/l10n/hu.js';
-import { isInCurrentSchoolYear } from '../../competition/competition-editor/schoolYearValidator';
+import { dateValidatorsForRole, isInCurrentSchoolYear } from '../../competition/competition-editor/schoolYearValidator';
 
 @Component({
   selector: 'app-language-exam-editor',
@@ -108,6 +108,9 @@ export class LanguageExamEditorComponent implements OnInit {
   private subscribeToCurrentUser(): void {
     this.authService.$currentUser.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(user => {
       this.userRole = user?.role || Role.VIEWER;
+      const dateControl = this.form.controls['date'];
+      dateControl.setValidators(dateValidatorsForRole(this.userRole));
+      dateControl.updateValueAndValidity();
     });
   }
 

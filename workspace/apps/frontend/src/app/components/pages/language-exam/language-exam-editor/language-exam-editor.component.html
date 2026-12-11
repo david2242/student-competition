@@ -121,7 +121,15 @@
           <input type="text" id="date" class="form-control" formControlName="date"
             mwlFlatpickr placeholder="ÉÉÉÉ.HH.NN"
             [class.is-invalid]="form.get('date')?.touched && form.get('date')?.invalid">
-          <div class="invalid-feedback">Kérem adja meg a dátumot!</div>
+          @if (form.get('date')?.errors?.['required']) {
+            <div class="invalid-feedback">Kérem adja meg a dátumot!</div>
+          }
+          @if (form.get('date')?.errors?.['futureDate']) {
+            <div class="invalid-feedback">Nem adhat meg jövőbeni dátumot!</div>
+          }
+          @if (form.get('date')?.errors?.['schoolYear']) {
+            <div class="invalid-feedback">A vizsga dátumának az aktuális tanévben kell lennie (szeptember 1. – augusztus 31. között).</div>
+          }
         } @else {
           <p class="form-control-plaintext">{{ form.get('date')?.value }}</p>
         }

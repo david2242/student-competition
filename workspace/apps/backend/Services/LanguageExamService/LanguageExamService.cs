@@ -102,6 +102,9 @@ public class LanguageExamService : ILanguageExamService
 
   public async Task<GetLanguageExamResponseDto> AddAsync(AddLanguageExamRequestDto dto, string userId)
   {
+    if (!await IsAdminAsync(userId) && !SchoolYearHelper.IsCurrentSchoolYear(dto.Date))
+      throw new UnauthorizedAccessException("Csak az aktuális tanévbe rögzíthet nyelvvizsgát");
+
     var student = await _context.Students.FirstOrDefaultAsync(s => s.Id == dto.StudentId)
       ?? throw new KeyNotFoundException($"Student with ID {dto.StudentId} not found");
 
@@ -140,6 +143,9 @@ public class LanguageExamService : ILanguageExamService
 
     if (!isAdmin && !SchoolYearHelper.IsCurrentSchoolYear(exam.Date))
       throw new UnauthorizedAccessException("Csak az aktuális tanév vizsgáit módosíthatja");
+
+    if (!isAdmin && !SchoolYearHelper.IsCurrentSchoolYear(dto.Date))
+      throw new UnauthorizedAccessException("A nyelvvizsga dátuma csak az aktuális tanévbe eshet");
 
     _ = await _context.Students.FirstOrDefaultAsync(s => s.Id == dto.StudentId)
       ?? throw new KeyNotFoundException($"Student with ID {dto.StudentId} not found");
