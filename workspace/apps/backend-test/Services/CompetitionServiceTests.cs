@@ -403,4 +403,65 @@ public class CompetitionServiceTests : TestBase<CompetitionService>
         var result = await _service.SearchCompetitionsAsync(new CompetitionSearchRequestDto { Name = "nonexistent-xyzzy" });
         result.Should().BeEmpty();
     }
+
+    // --- School year rule (#151) ---
+
+    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
+    private static readonly DateOnly LastSchoolYear = Today.AddYears(-1);
+
+    private IdentityUser SetupUser(string userId, bool isAdmin)
+    {
+        var user = new IdentityUser { Id = userId };
+        _userManagerMock.Setup(x => x.FindByIdAsync(userId)).ReturnsAsync(user);
+        _userManagerMock.Setup(x => x.IsInRoleAsync(user, "admin")).ReturnsAsync(isAdmin);
+        _userManagerMock.Setup(x => x.IsInRoleAsync(user, "contributor")).ReturnsAsync(!isAdmin);
+        return user;
+    }
+
+    private static AddCompetitionRequestDto NewCompetition(DateOnly date) => new()
+    {
+        Name = "Competition",
+        Location = "Loc",
+        Date = date,
+        Participants = new List<ParticipantDto>
+        {
+            new() { FirstName = "New", LastName = "Student", ClassYear = 9, ClassLetter = "A" }
+        }
+    };
+
+    [Test]
+    public async Task AddCompetition_ContributorWithDateOutsideCurrentSchoolYear_ThrowsUnauthorized()
+    {
+        SetupUser("contributor-1", isAdmin: false);
+
+        Func<Task> act = () => _service.AddCompetition(NewCompetition(LastSchoolYear), "contributor-1");
+
+        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+        _context.Competitions.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task AddCompetition_AdminWithDateOutsideCurrentSchoolYear_Succeeds()
+    {
+        var admin = SetupUser("admin-1", isAdmin: true);
+        _context.Users.Add(admin);
+        await _context.SaveChangesAsync();
+
+        await _service.AddCompetition(NewCompetition(LastSchoolYear), "admin-1");
+
+        _context.Competitions.Should().ContainSingle(c => c.Date == LastSchoolYear);
+    }
+
+    [Test]
+    public async Task UpdateCompetition_ContributorMovesDateToPreviousSchoolYear_ThrowsUnauthorized()
+    {
+        SetupUser("contributor-1", isAdmin: false);
+        _context.Competitions.Add(new Competition { Id = 1, Name = "Current", CreatorId = "contributor-1", Date = Today });
+        await _context.SaveChangesAsync();
+
+        Func<Task> act = () => _service.UpdateCompetition(1, new UpdateCompetitionRequestDto { Name = "Current", Date = LastSchoolYear }, "contributor-1");
+
+        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+        (await _context.Competitions.FindAsync(1))!.Date.Should().Be(Today);
+    }
 }
