@@ -1,4 +1,5 @@
-import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { Role } from '@/app/models/current-user';
 
 export function getCurrentSchoolYear(): number {
   const now = new Date();
@@ -45,4 +46,20 @@ export function schoolYearValidator(): ValidatorFn {
     }
     return { schoolYear: { value: control.value } };
   };
+}
+
+export function futureDateValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const selected = new Date(control.value);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return selected > today ? { futureDate: true } : null;
+  };
+}
+
+/** Date rules per role: admins may record any date, others only within the current school year and not in the future. */
+export function dateValidatorsForRole(role: Role): ValidatorFn[] {
+  return role === Role.ADMIN
+    ? [Validators.required]
+    : [Validators.required, futureDateValidator(), schoolYearValidator()];
 }

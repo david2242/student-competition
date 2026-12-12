@@ -1,5 +1,6 @@
 import { FormControl } from '@angular/forms';
-import { schoolYearValidator } from './schoolYearValidator';
+import { Role } from '@/app/models/current-user';
+import { dateValidatorsForRole, schoolYearValidator } from './schoolYearValidator';
 
 function makeControl(value: string): FormControl {
   const ctrl = new FormControl(value);
@@ -76,5 +77,35 @@ describe('schoolYearValidator', () => {
     const year = month >= 9 ? now.getFullYear() : now.getFullYear() - 1;
     const ctrl = makeControl(`${year + 1}-08-30`);
     expect(validator(ctrl)).toBeNull();
+  });
+});
+
+describe('dateValidatorsForRole', () => {
+  function validate(role: Role, value: string) {
+    const ctrl = new FormControl(value, dateValidatorsForRole(role));
+    return ctrl.errors;
+  }
+
+  function tomorrow(): string {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  it('lets an admin record a date from a past school year', () => {
+    expect(validate(Role.ADMIN, pastSchoolYearDate())).toBeNull();
+  });
+
+  it('rejects a past school year date for a contributor', () => {
+    expect(validate(Role.CONTRIBUTOR, pastSchoolYearDate())).toEqual(expect.objectContaining({ schoolYear: expect.anything() }));
+  });
+
+  it('rejects a future date for a contributor', () => {
+    expect(validate(Role.CONTRIBUTOR, tomorrow())).toEqual(expect.objectContaining({ futureDate: true }));
+  });
+
+  it('requires a date for every role', () => {
+    expect(validate(Role.ADMIN, '')).toEqual(expect.objectContaining({ required: true }));
+    expect(validate(Role.CONTRIBUTOR, '')).toEqual(expect.objectContaining({ required: true }));
   });
 });

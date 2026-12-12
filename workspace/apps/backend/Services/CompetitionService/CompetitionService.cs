@@ -154,6 +154,10 @@ public class CompetitionService : ICompetitionService
   {
     await ValidateUserPermissions(currentUserId);
 
+    var isAdmin = await IsUserInRoleAsync(currentUserId, "admin");
+    if (!isAdmin && !SchoolYearHelper.IsCurrentSchoolYear(newCompetition.Date))
+      throw new UnauthorizedAccessException("Csak az aktuális tanévbe rögzíthet versenyt");
+
     using var transaction = await _context.Database.BeginTransactionAsync();
     try
     {
@@ -239,6 +243,9 @@ public class CompetitionService : ICompetitionService
 
     if (!isAdmin && !SchoolYearHelper.IsCurrentSchoolYear(competition.Date))
       throw new UnauthorizedAccessException("Csak az aktuális tanév versenyeit módosíthatja");
+
+    if (!isAdmin && !SchoolYearHelper.IsCurrentSchoolYear(updatedCompetition.Date))
+      throw new UnauthorizedAccessException("A verseny dátuma csak az aktuális tanévbe eshet");
 
     using var transaction = await _context.Database.BeginTransactionAsync();
     try
