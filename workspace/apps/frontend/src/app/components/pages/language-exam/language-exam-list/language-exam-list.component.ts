@@ -1,4 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
+import { formatClass } from '@/app/models/school-class';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { LanguageExamService, LanguageExamSearchParams } from '@/app/services/language-exam.service';
@@ -55,6 +56,12 @@ export class LanguageExamListComponent implements OnInit {
       field: 'student',
       headerName: 'Tanuló',
       valueGetter: (p) => `${p.data.studentLastName} ${p.data.studentFirstName}`,
+    },
+    {
+      field: 'class',
+      headerName: 'Osztály',
+      width: 100,
+      valueGetter: (p) => formatClass(p.data.classYear, p.data.classLetter),
     },
     { field: 'language', headerName: 'Nyelv' },
     { field: 'level', headerName: 'Szint', width: 90 },

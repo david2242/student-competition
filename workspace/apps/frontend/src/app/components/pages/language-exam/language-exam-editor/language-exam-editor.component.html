@@ -29,17 +29,44 @@
             placeholder="Keress tanuló nevére..."
             [selectedStudents]="selectedStudents"
             (studentSelected)="onStudentSelected($event)"
-            (studentRemoved)="onStudentRemoved($event)"
+            (studentRemoved)="onStudentRemoved()"
           />
-          @if (form.get('studentId')?.touched && form.get('studentId')?.errors?.['required']) {
-            <div class="text-danger small">Kérem válasszon egy tanulót!</div>
+          @if (form.get('student')?.touched && form.get('student')?.errors?.['required']) {
+            <div class="text-danger small">Kérem válasszon egy tanulót, vagy vegyen fel újat!</div>
           }
         } @else {
-          <p class="form-control-plaintext">
-            {{ selectedStudents[0]?.lastName }} {{ selectedStudents[0]?.firstName }}
-          </p>
+          <p class="form-control-plaintext">{{ studentLabel }}</p>
         }
       </div>
+
+      @if (($displayMode | async) === 'edit') {
+        <!-- Class at the time of the exam -->
+        <div class="col-6 col-md-3">
+          <label for="classYear" class="form-label">Évfolyam a vizsga idején</label>
+          <select id="classYear" class="form-select" formControlName="classYear"
+            [class.is-invalid]="form.get('classYear')?.touched && form.get('classYear')?.invalid">
+            <option [ngValue]="null" disabled>Válasszon…</option>
+            @for (year of classYears; track year) {
+              <option [ngValue]="year">{{ year }}. évfolyam</option>
+            }
+          </select>
+          <div class="invalid-feedback">Kérem adja meg az évfolyamot!</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <label for="classLetter" class="form-label">Osztály</label>
+          <select id="classLetter" class="form-select" formControlName="classLetter"
+            [class.is-invalid]="form.get('classLetter')?.touched && form.get('classLetter')?.invalid">
+            <option [ngValue]="null" disabled>Válasszon…</option>
+            @for (letter of classLetters; track letter) {
+              <option [ngValue]="letter">{{ letter | uppercase }}</option>
+            }
+          </select>
+          <div class="invalid-feedback">Kérem adja meg az osztályt!</div>
+        </div>
+        <div class="col-12 col-md-6 d-flex align-items-end">
+          <div class="form-text">A tanuló osztálya a vizsga időpontjában – ez alapján lehet később beazonosítani.</div>
+        </div>
+      }
 
       <!-- Language -->
       <div class="col-sm-12 col-md-6">

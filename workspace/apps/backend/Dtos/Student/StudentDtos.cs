@@ -11,7 +11,10 @@ public class StudentSearchResultDto
     public string LastName { get; set; } = string.Empty;
     public int? CurrentClassYear { get; set; }
     public string? CurrentClassLetter { get; set; }
+    /// <summary>School year (e.g. 2026 for 2026/27) the current class was recorded in.</summary>
+    public int? CurrentSchoolYear { get; set; }
     public List<StudentParticipationDto> Participations { get; set; } = new();
+    public List<StudentLanguageExamDto> LanguageExams { get; set; } = new();
     
     public string FullName => $"{FirstName} {LastName}";
 }
@@ -31,6 +34,17 @@ public class StudentParticipationDto
     public string ClassLetter { get; set; } = string.Empty;
     public int SchoolYear { get; set; }
     public DateTime CreatedAt { get; set; }
+}
+
+public class StudentLanguageExamDto
+{
+    public int Id { get; set; }
+    public string Language { get; set; } = string.Empty;
+    public string Level { get; set; } = string.Empty;
+    public DateTime Date { get; set; }
+    public int? ClassYear { get; set; }
+    public string? ClassLetter { get; set; }
+    public int SchoolYear { get; set; }
 }
 
 public class StudentSearchRequestDto

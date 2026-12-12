@@ -1,3 +1,5 @@
+import { StudentLanguageExam } from '@/app/models/student.model';
+
 // Participant in the context of a competition
 export interface CompetitionParticipant {
   studentId?: number;   // Defined for existing students, undefined for new participants
@@ -14,8 +16,11 @@ export interface StudentSearchResult {
   lastName: string;
   fullName: string;
   participations: StudentParticipation[];
-  currentClassYear: number;
-  currentClassLetter: string;
+  languageExams?: StudentLanguageExam[];
+  /** Most recent recorded class, from a competition participation or a language exam. */
+  currentClassYear?: number | null;
+  currentClassLetter?: string | null;
+  currentSchoolYear?: number | null;
 }
 
 export interface StudentParticipation {

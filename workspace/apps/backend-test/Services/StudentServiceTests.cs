@@ -145,4 +145,78 @@ public class StudentServiceTests : TestBase<StudentService>
         result.Results.Should().HaveCount(5);
         result.TotalCount.Should().Be(10);
     }
+
+    // --- Class history from language exams (#156) ---
+
+    private static Competition CompetitionOn(int id, DateOnly date) => new() { Id = id, Name = $"Verseny {id}", Date = date };
+
+    [Test]
+    public async Task SearchStudentsAsync_StudentWithOnlyLanguageExam_GetsClassFromExam()
+    {
+        _context.Students.Add(new Student { Id = 1, FirstName = "László", LastName = "Bodri" });
+        _context.LanguageExams.Add(new LanguageExam { Id = 1, StudentId = 1, Language = "Francia", Level = "B2", Date = new DateOnly(2025, 10, 15), ClassYear = 9, ClassLetter = "c" });
+        await _context.SaveChangesAsync();
+
+        var result = await _service.SearchStudentsAsync(new StudentSearchRequestDto { Query = "Bodri" });
+
+        var student = result.Results.Single();
+        student.CurrentClassYear.Should().Be(9);
+        student.CurrentClassLetter.Should().Be("c");
+        student.CurrentSchoolYear.Should().Be(2025);
+        student.Participations.Should().BeEmpty();
+        student.LanguageExams.Should().ContainSingle(e => e.Language == "Francia" && e.SchoolYear == 2025);
+    }
+
+    [Test]
+    public async Task SearchStudentsAsync_CurrentClassIsTheMostRecentAcrossCompetitionsAndExams()
+    {
+        _context.Students.Add(new Student { Id = 1, FirstName = "Anna", LastName = "Kiss" });
+        _context.Competitions.AddRange(CompetitionOn(1, new DateOnly(2024, 11, 10)), CompetitionOn(2, new DateOnly(2026, 10, 5)));
+        _context.CompetitionParticipants.AddRange(
+            new CompetitionParticipant(1, 1, 9, "a", 2024),
+            new CompetitionParticipant(2, 1, 11, "a", 2026));
+        _context.LanguageExams.Add(new LanguageExam { Id = 1, StudentId = 1, Date = new DateOnly(2025, 12, 1), ClassYear = 10, ClassLetter = "a" });
+        await _context.SaveChangesAsync();
+
+        var newest = (await _service.SearchStudentsAsync(new StudentSearchRequestDto { Query = "Kiss" })).Results.Single();
+        newest.CurrentClassYear.Should().Be(11);
+        newest.CurrentSchoolYear.Should().Be(2026);
+
+        _context.LanguageExams.Add(new LanguageExam { Id = 2, StudentId = 1, Date = new DateOnly(2026, 12, 1), ClassYear = 11, ClassLetter = "b" });
+        await _context.SaveChangesAsync();
+
+        var afterLaterExam = (await _service.SearchStudentsAsync(new StudentSearchRequestDto { Query = "Kiss" })).Results.Single();
+        afterLaterExam.CurrentClassLetter.Should().Be("b");
+    }
+
+    [Test]
+    public async Task SearchStudentsAsync_ExamWithoutRecordedClass_IsIgnoredForCurrentClass()
+    {
+        _context.Students.Add(new Student { Id = 1, FirstName = "Régi", LastName = "Vizsgázó" });
+        _context.LanguageExams.Add(new LanguageExam { Id = 1, StudentId = 1, Date = new DateOnly(2024, 5, 1) });
+        await _context.SaveChangesAsync();
+
+        var student = (await _service.SearchStudentsAsync(new StudentSearchRequestDto { Query = "Vizsgázó" })).Results.Single();
+
+        student.CurrentClassYear.Should().BeNull();
+        student.LanguageExams.Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task SearchStudentsAsync_ClassAndSchoolYearFilters_MatchLanguageExams()
+    {
+        _context.Students.AddRange(
+            new Student { Id = 1, FirstName = "Anna", LastName = "Nagy" },
+            new Student { Id = 2, FirstName = "Béla", LastName = "Nagy" });
+        _context.LanguageExams.AddRange(
+            new LanguageExam { Id = 1, StudentId = 1, Date = new DateOnly(2026, 3, 1), ClassYear = 10, ClassLetter = "b" },
+            new LanguageExam { Id = 2, StudentId = 2, Date = new DateOnly(2026, 10, 1), ClassYear = 10, ClassLetter = "b" });
+        await _context.SaveChangesAsync();
+
+        var byClass = await _service.SearchStudentsAsync(new StudentSearchRequestDto { Query = "Nagy", ClassYear = 10, ClassLetter = "B" });
+        byClass.Results.Should().HaveCount(2);
+
+        var bySchoolYear = await _service.SearchStudentsAsync(new StudentSearchRequestDto { Query = "Nagy", SchoolYear = 2025 });
+        bySchoolYear.Results.Should().ContainSingle(s => s.FirstName == "Anna");
+    }
 }

@@ -129,12 +129,23 @@ export class ParticipantFormComponent implements OnInit {
       classYear: [this.initialData?.classYear ?? null, Validators.required],
       classLetter: [this.initialData?.classLetter || '', Validators.required]
     });
+
+    // An existing student only needs a class; the name is theirs and stays as it is.
+    if (this.isExistingStudent) {
+      this.form.controls.firstName.disable();
+      this.form.controls.lastName.disable();
+    }
+  }
+
+  get isExistingStudent(): boolean {
+    return this.initialData?.studentId != null;
   }
 
   onSubmit(): void {
     if (this.form.valid) {
       const formValue = this.form.getRawValue();
       const participant: CompetitionParticipant = {
+        ...(this.isExistingStudent ? { studentId: this.initialData?.studentId } : {}),
         firstName: formValue.firstName || '',
         lastName: formValue.lastName || '',
         classYear: formValue.classYear!,

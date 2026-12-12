@@ -5,6 +5,7 @@ import { StudentService } from '@/app/services/student.service';
 import { Student, StudentParticipation, StudentSearchResult } from '@/app/models/student.model';
 import { debounceTime, distinctUntilChanged, filter, map, Subject, switchMap, takeUntil, tap } from 'rxjs';
 import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.component';
+import { CLASS_LETTERS, CLASS_YEARS, formatClass } from '@/app/models/school-class';
 
 @Component({
   selector: 'app-student-search',
@@ -24,6 +25,9 @@ export class StudentSearchComponent implements OnInit, OnDestroy, OnChanges, Aft
   @ViewChild('newStudentTemplate', { static: true }) newStudentTemplate!: TemplateRef<any>;
   @Output() studentSelected = new EventEmitter<StudentSearchResult>();
   @Output() studentRemoved = new EventEmitter<StudentSearchResult>();
+
+  readonly classYears = CLASS_YEARS;
+  readonly classLetters = CLASS_LETTERS;
 
   searchControl = new FormControl('');
   searchResults: StudentSearchResult[] = [];
@@ -77,11 +81,12 @@ export class StudentSearchComponent implements OnInit, OnDestroy, OnChanges, Aft
       takeUntil(this.destroy$)
     ).subscribe({
       next: ({ searchTerm, results }) => {
-        // Always show the new student option at the top
+        // Always show the new student option at the top. Hungarian order: family name first.
+        const [lastName = '', ...firstNameParts] = (searchTerm ?? '').trim().split(/\s+/);
         const newStudentOption = {
           id: undefined,
-          firstName: searchTerm?.split(' ')[0] || '',
-          lastName: searchTerm?.split(' ').slice(1).join(' ') || '',
+          firstName: firstNameParts.join(' '),
+          lastName,
           classYear: this.defaultClassYear,
           classLetter: this.defaultClassLetter,
           participations: [],
@@ -209,16 +214,29 @@ export class StudentSearchComponent implements OnInit, OnDestroy, OnChanges, Aft
     return participation?.competitionDate ? new Date(participation.competitionDate).getFullYear().toString() : null;
   }
   
+  /** "9. c (2026/27)" from the most recent recorded class, or '' if none is known. */
+  currentClass(student: StudentSearchResult): string {
+    return formatClass(student.currentClassYear, student.currentClassLetter, student.currentSchoolYear);
+  }
+
+  /** Chip text: "Bodri László (9. c)", without the class if it is not known. */
+  chipLabel(student: StudentSearchResult): string {
+    const name = `${student.lastName ?? ''} ${student.firstName ?? ''}`.trim();
+    const schoolClass = formatClass(student.classYear ?? student.currentClassYear, student.classLetter ?? student.currentClassLetter);
+    return schoolClass ? `${name} (${schoolClass})` : name;
+  }
+
   getStudentTooltip(student: StudentSearchResult): string {
-    if (!student.participations || student.participations.length === 0) {
-      return 'Nincs korábbi részvétel';
+    const lines: string[] = [];
+    if (student.participations?.length) {
+      lines.push('Korábbi versenyek:', ...student.participations
+        .map(p => `${p.competitionName} (${new Date(p.competitionDate).getFullYear()}, ${formatClass(p.classYear, p.classLetter)})`));
     }
-    
-    const competitions = student.participations
-      .map(p => `${p.competitionName} (${new Date(p.competitionDate).getFullYear()})`)
-      .join('\n');
-      
-    return `Korábbi versenyek:\n${competitions}`;
+    if (student.languageExams?.length) {
+      lines.push('Nyelvvizsgák:', ...student.languageExams
+        .map(e => `${e.language} ${e.level} (${new Date(e.date).getFullYear()})`));
+    }
+    return lines.length ? lines.join('\n') : 'Nincs korábbi verseny vagy nyelvvizsga';
   }
 
   ngOnDestroy(): void {

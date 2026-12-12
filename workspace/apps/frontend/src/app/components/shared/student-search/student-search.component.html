@@ -35,14 +35,14 @@
           <div class="row g-2">
             <div class="col-md-5">
               <input type="text" class="form-control form-control-sm"
-                     [(ngModel)]="student.firstName"
-                     placeholder="Keresztnév"
+                     [(ngModel)]="student.lastName"
+                     placeholder="Vezetéknév"
                      (click)="$event.stopPropagation()">
             </div>
             <div class="col-md-5">
               <input type="text" class="form-control form-control-sm"
-                     [(ngModel)]="student.lastName"
-                     placeholder="Vezetéknév"
+                     [(ngModel)]="student.firstName"
+                     placeholder="Keresztnév"
                      (click)="$event.stopPropagation()">
             </div>
             <div class="col-md-2">
@@ -59,7 +59,7 @@
                       [(ngModel)]="student.classYear"
                       (click)="$event.stopPropagation()"
                       (mousedown)="$event.stopPropagation()">
-                <option *ngFor="let year of [5,6,7,8,9,10,11,12,13]" [value]="year">{{ year }}. évfolyam</option>
+                <option *ngFor="let year of classYears" [ngValue]="year">{{ year }}. évfolyam</option>
               </select>
             </div>
             <div class="col-6">
@@ -67,7 +67,7 @@
                       [(ngModel)]="student.classLetter"
                       (click)="$event.stopPropagation()"
                       (mousedown)="$event.stopPropagation()">
-                <option *ngFor="let letter of ['a','b','c','d','e']" [value]="letter">{{ letter | uppercase }} osztály</option>
+                <option *ngFor="let letter of classLetters" [ngValue]="letter">{{ letter | uppercase }} osztály</option>
               </select>
             </div>
           </div>
@@ -88,19 +88,20 @@
            [title]="getStudentTooltip(student)">
         <div class="d-flex justify-content-between align-items-center">
           <span class="fw-medium">
-            {{ student.firstName }} {{ student.lastName }}
-            <span *ngIf="student.participations.length > 0" class="text-muted ms-1">
-              {{ student.participations.length }} részvétel
+            {{ student.lastName }} {{ student.firstName }}
+            <span *ngIf="currentClass(student) as schoolClass" class="text-muted ms-1">{{ schoolClass }}</span>
+          </span>
+          <span class="d-flex gap-1">
+            <span class="badge bg-secondary rounded-pill" *ngIf="student.participations.length > 0">
+              {{ student.participations.length }} verseny
+            </span>
+            <span class="badge bg-info text-dark rounded-pill" *ngIf="student.languageExams?.length">
+              {{ student.languageExams?.length }} nyelvvizsga
             </span>
           </span>
-          <span class="badge bg-secondary rounded-pill ms-2" *ngIf="student.participations.length > 0">
-            {{ student.participations.length }}
-          </span>
         </div>
-        <div *ngIf="student.participations.length > 0" class="small text-muted mt-1">
-          <span *ngIf="getMostRecentParticipation(student) as participation">
-            {{ participation.competitionDate | date:'yyyy' }} - {{ participation.classYear }}. {{ participation.classLetter }}
-          </span>
+        <div *ngIf="getMostRecentParticipation(student) as participation" class="small text-muted mt-1">
+          Utoljára: {{ participation.competitionName }} ({{ participation.competitionDate | date:'yyyy. MM. dd.' }})
         </div>
       </div>
 
@@ -116,7 +117,7 @@
     <div class="d-flex flex-wrap gap-2">
       <div *ngFor="let student of selectedStudents" class="position-relative">
         <span class="badge bg-primary d-flex align-items-center">
-          {{ student.firstName }} {{ student.lastName }} ({{ student.classYear }}. {{ student.classLetter }})
+          {{ chipLabel(student) }}
           <button
             *ngIf="!disabled"
             type="button"

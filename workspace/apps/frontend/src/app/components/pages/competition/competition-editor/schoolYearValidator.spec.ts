@@ -1,6 +1,6 @@
 import { FormControl } from '@angular/forms';
 import { Role } from '@/app/models/current-user';
-import { dateValidatorsForRole, schoolYearValidator } from './schoolYearValidator';
+import { dateValidatorsForRole, getCurrentSchoolYear, parseLocalDate, schoolYearValidator } from './schoolYearValidator';
 
 function makeControl(value: string): FormControl {
   const ctrl = new FormControl(value);
@@ -107,5 +107,28 @@ describe('dateValidatorsForRole', () => {
   it('requires a date for every role', () => {
     expect(validate(Role.ADMIN, '')).toEqual(expect.objectContaining({ required: true }));
     expect(validate(Role.CONTRIBUTOR, '')).toEqual(expect.objectContaining({ required: true }));
+  });
+});
+
+describe('local date handling', () => {
+  function localIso(d: Date): string {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  it('parses a date-only string as local midnight', () => {
+    const d = parseLocalDate('2026-12-12');
+    expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()]).toEqual([2026, 11, 12, 0]);
+  });
+
+  it("accepts today's date for a contributor (not treated as future)", () => {
+    const ctrl = new FormControl(localIso(new Date()), dateValidatorsForRole(Role.CONTRIBUTOR));
+    expect(ctrl.errors).toBeNull();
+  });
+
+  it('treats September 1 and August 31 as inside the current school year', () => {
+    const start = getCurrentSchoolYear();
+    const validator = schoolYearValidator();
+    expect(validator(new FormControl(`${start}-09-01`))).toBeNull();
+    expect(validator(new FormControl(`${start + 1}-08-31`))).toBeNull();
   });
 });

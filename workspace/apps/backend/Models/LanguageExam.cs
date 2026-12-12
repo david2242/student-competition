@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 
 namespace Workspace.Backend.Models;
@@ -7,6 +8,14 @@ public class LanguageExam
   public int Id { get; set; }
   public int StudentId { get; set; }
   public Student Student { get; set; } = null!;
+
+  /// <summary>The student's class year at the time of the exam. Null only for exams recorded before this was tracked.</summary>
+  public int? ClassYear { get; set; }
+
+  /// <summary>The student's class letter at the time of the exam. Null only for exams recorded before this was tracked.</summary>
+  [MaxLength(1)]
+  public string? ClassLetter { get; set; }
+
   public string Language { get; set; } = string.Empty;
   public string Level { get; set; } = string.Empty;
   public string Type { get; set; } = string.Empty;

@@ -9,7 +9,6 @@ using Workspace.Backend.Exceptions;
 using Workspace.Backend.Services.StudentService;
 using Workspace.Backend.Services;
 using AutoMapper;
-using AutoMapper.QueryableExtensions;
 
 namespace Workspace.Backend.Services.StudentService;
 
@@ -48,39 +47,54 @@ public class StudentService : IStudentService
             }
         }
 
+        // Class filters match the student's class on either a competition participation or a language exam.
         if (searchRequest.ClassYear.HasValue)
         {
-            query = query.Where(s => s.CompetitionParticipants
-                .Any(cp => cp.ClassYear == searchRequest.ClassYear.Value));
+            var classYear = searchRequest.ClassYear.Value;
+            query = query.Where(s =>
+                s.CompetitionParticipants.Any(cp => cp.ClassYear == classYear) ||
+                s.LanguageExams.Any(e => e.ClassYear == classYear));
         }
 
         if (!string.IsNullOrWhiteSpace(searchRequest.ClassLetter))
         {
             var classLetter = searchRequest.ClassLetter.Trim().ToUpper();
-            query = query.Where(s => s.CompetitionParticipants
-                .Any(cp => cp.ClassLetter.ToUpper() == classLetter));
+            query = query.Where(s =>
+                s.CompetitionParticipants.Any(cp => cp.ClassLetter.ToUpper() == classLetter) ||
+                s.LanguageExams.Any(e => e.ClassLetter != null && e.ClassLetter.ToUpper() == classLetter));
         }
 
         if (searchRequest.SchoolYear.HasValue)
         {
-            query = query.Where(s => s.CompetitionParticipants
-                .Any(cp => cp.SchoolYear == searchRequest.SchoolYear.Value));
+            var schoolYear = searchRequest.SchoolYear.Value;
+            var schoolYearStart = new DateOnly(schoolYear, 9, 1);
+            var nextSchoolYearStart = new DateOnly(schoolYear + 1, 9, 1);
+            query = query.Where(s =>
+                s.CompetitionParticipants.Any(cp => cp.SchoolYear == schoolYear) ||
+                s.LanguageExams.Any(e => e.Date >= schoolYearStart && e.Date < nextSchoolYearStart));
         }
 
         var totalCount = await query.CountAsync();
 
+        // Loaded rather than projected: the current class is picked from two collections
+        // (see StudentClassHistory), which is done in memory on the small result page.
         var students = await query
             .OrderBy(s => s.LastName)
             .ThenBy(s => s.FirstName)
             .Take(searchRequest.Limit > 0 ? searchRequest.Limit : DefaultSearchLimit)
-            .ProjectTo<StudentSearchResultDto>(_mapper.ConfigurationProvider)
+            .Include(s => s.CompetitionParticipants).ThenInclude(cp => cp.Competition)
+            .Include(s => s.LanguageExams)
+            .AsNoTracking()
+            .AsSplitQuery()
             .ToListAsync();
+
+        var results = _mapper.Map<List<StudentSearchResultDto>>(students);
 
         try
         {
             return new StudentSearchResponseDto
             {
-                Results = students,
+                Results = results,
                 TotalCount = totalCount
             };
         }

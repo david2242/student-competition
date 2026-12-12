@@ -1,3 +1,5 @@
+using Workspace.Backend.Services.StudentService;
+using Workspace.Backend.Utils;
 using AutoMapper;
 using Microsoft.AspNetCore.Identity;
 using Workspace.Backend.Dtos.Competition;
@@ -46,17 +48,22 @@ public class AutoMapperProfile : Profile
       .ForMember(dest => dest.Creator, opt => opt.Ignore());
 
     CreateMap<Student, StudentSearchResultDto>()
-      .ForMember(dest => dest.CurrentClassYear, opt => opt.MapFrom(src => src.CompetitionParticipants
-        .OrderByDescending(cp => cp.SchoolYear)
-        .ThenByDescending(cp => cp.CreatedAt)
-        .Select(cp => (int?)cp.ClassYear)
-        .FirstOrDefault()))
-      .ForMember(dest => dest.CurrentClassLetter, opt => opt.MapFrom(src => src.CompetitionParticipants
-        .OrderByDescending(cp => cp.SchoolYear)
-        .ThenByDescending(cp => cp.CreatedAt)
-        .Select(cp => cp.ClassLetter)
-        .FirstOrDefault()))
-      .ForMember(dest => dest.Participations, opt => opt.MapFrom(src => src.CompetitionParticipants.OrderByDescending(cp => cp.SchoolYear)));
+      .ForMember(dest => dest.CurrentClassYear, opt => opt.Ignore())
+      .ForMember(dest => dest.CurrentClassLetter, opt => opt.Ignore())
+      .ForMember(dest => dest.CurrentSchoolYear, opt => opt.Ignore())
+      .ForMember(dest => dest.Participations, opt => opt.MapFrom(src => src.CompetitionParticipants.OrderByDescending(cp => cp.SchoolYear)))
+      .ForMember(dest => dest.LanguageExams, opt => opt.MapFrom(src => src.LanguageExams.OrderByDescending(e => e.Date)))
+      .AfterMap((src, dest) =>
+      {
+        var current = StudentClassHistory.Latest(src);
+        dest.CurrentClassYear = current?.ClassYear;
+        dest.CurrentClassLetter = current?.ClassLetter;
+        dest.CurrentSchoolYear = current?.SchoolYear;
+      });
+
+    CreateMap<LanguageExam, StudentLanguageExamDto>()
+      .ForMember(dest => dest.Date, opt => opt.MapFrom(src => src.Date.ToDateTime(TimeOnly.MinValue)))
+      .ForMember(dest => dest.SchoolYear, opt => opt.MapFrom(src => SchoolYearHelper.GetSchoolYear(src.Date.ToDateTime(TimeOnly.MinValue))));
 
     CreateMap<CompetitionParticipant, StudentParticipationDto>()
       .ForMember(dest => dest.CompetitionName, opt => opt.MapFrom(src => src.Competition.Name))
@@ -64,7 +71,8 @@ public class AutoMapperProfile : Profile
 
     CreateMap<LanguageExam, GetLanguageExamResponseDto>()
       .ForMember(dest => dest.StudentFirstName, opt => opt.MapFrom(src => src.Student != null ? src.Student.FirstName : string.Empty))
-      .ForMember(dest => dest.StudentLastName,  opt => opt.MapFrom(src => src.Student != null ? src.Student.LastName  : string.Empty));
+      .ForMember(dest => dest.StudentLastName,  opt => opt.MapFrom(src => src.Student != null ? src.Student.LastName  : string.Empty))
+      .ForMember(dest => dest.SchoolYear, opt => opt.MapFrom(src => SchoolYearHelper.GetSchoolYear(src.Date.ToDateTime(TimeOnly.MinValue))));
 
     CreateMap<CompetitionParticipant, ParticipantDto>()
       .ForMember(dest => dest.StudentId, opt => opt.MapFrom(src => src.StudentId))

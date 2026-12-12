@@ -1,4 +1,5 @@
 import { Component, DestroyRef, Input, inject } from '@angular/core';
+import { CLASS_LETTERS, CLASS_YEARS } from '@/app/models/school-class';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Subject, EMPTY } from 'rxjs';
@@ -30,8 +31,8 @@ export class ParticipantEditorComponent {
   searchResults: StudentSearchResult[] = [];
   newParticipantData: Partial<CompetitionParticipant> = {};
 
-  readonly CLASS_YEARS = Array.from({ length: 8 }, (_, i) => i + 5);
-  readonly CLASS_LETTERS = ['a', 'b', 'c', 'd'];
+  readonly CLASS_YEARS = CLASS_YEARS;
+  readonly CLASS_LETTERS = CLASS_LETTERS;
 
   private participantService = inject(ParticipantService);
   private destroyRef = inject(DestroyRef);
@@ -72,15 +73,26 @@ export class ParticipantEditorComponent {
   }
 
   onSelectStudent(student: StudentSearchResult): void {
-    const participant: CompetitionParticipant = {
+    this.searchResults = [];
+
+    // No class recorded yet (e.g. only an old language exam): let the teacher pick it instead of guessing.
+    if (!student.currentClassYear || !student.currentClassLetter) {
+      this.newParticipantData = {
+        studentId: student.id,
+        firstName: student.firstName,
+        lastName: student.lastName,
+      };
+      this.showAddForm = true;
+      return;
+    }
+
+    this.participantService.addParticipant({
       studentId: student.id,
       firstName: student.firstName,
       lastName: student.lastName,
       classYear: student.currentClassYear,
       classLetter: student.currentClassLetter,
-    };
-    this.participantService.addParticipant(participant);
-    this.searchResults = [];
+    });
   }
 
   onAddNew(searchQuery: string = ''): void {
