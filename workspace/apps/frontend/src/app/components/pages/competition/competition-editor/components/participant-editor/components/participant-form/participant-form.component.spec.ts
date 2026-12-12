@@ -111,4 +111,26 @@ describe('ParticipantFormComponent', () => {
       expect(emitSpy).toHaveBeenCalled();
     });
   });
+
+  describe('existing student without a recorded class', () => {
+    beforeEach(() => {
+      component.initialData = { studentId: 8, firstName: 'László', lastName: 'Bodri' };
+      fixture.detectChanges();
+    });
+
+    it('locks the name fields', () => {
+      expect(component.form.controls.firstName.disabled).toBe(true);
+      expect(component.form.controls.lastName.disabled).toBe(true);
+    });
+
+    it('emits the studentId together with the chosen class', () => {
+      const emitted: CompetitionParticipant[] = [];
+      component.submitForm.subscribe(p => emitted.push(p));
+      component.form.patchValue({ classYear: 10, classLetter: 'a' });
+
+      component.onSubmit();
+
+      expect(emitted).toEqual([{ studentId: 8, firstName: 'László', lastName: 'Bodri', classYear: 10, classLetter: 'a' }]);
+    });
+  });
 });

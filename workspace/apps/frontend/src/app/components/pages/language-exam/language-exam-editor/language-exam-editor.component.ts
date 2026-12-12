@@ -5,7 +5,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, combineLatest, map } from 'rxjs';
 
-import { LanguageExamService, CreateLanguageExamData } from '@/app/services/language-exam.service';
+import { LanguageExamService, buildLanguageExamPayload } from '@/app/services/language-exam.service';
+import { CLASS_LETTERS, CLASS_YEARS, formatClass } from '@/app/models/school-class';
 import { LanguageExam, EXAM_LANGUAGES, EXAM_LEVELS, EXAM_TYPES, EXAM_BODIES } from '@/app/models/language-exam.model';
 import { NotificationService } from '@/app/services/notification.service';
 import { AuthService } from '@/app/services/auth.service';
@@ -14,7 +15,7 @@ import { StudentSearchComponent } from '@/app/components/shared/student-search/s
 import { StudentSearchResult } from '@/app/models/student.model';
 import { FlatpickrDirective, provideFlatpickrDefaults } from 'angularx-flatpickr';
 import { Hungarian } from 'flatpickr/dist/l10n/hu.js';
-import { dateValidatorsForRole, isInCurrentSchoolYear } from '../../competition/competition-editor/schoolYearValidator';
+import { dateValidatorsForRole, isInCurrentSchoolYear, parseLocalDate } from '../../competition/competition-editor/schoolYearValidator';
 
 @Component({
   selector: 'app-language-exam-editor',
@@ -49,11 +50,17 @@ export class LanguageExamEditorComponent implements OnInit {
   readonly levels = EXAM_LEVELS;
   readonly types = EXAM_TYPES;
   readonly examBodies = EXAM_BODIES;
+  readonly classYears = CLASS_YEARS;
+  readonly classLetters = CLASS_LETTERS;
 
   protected readonly Role = Role;
 
   form: FormGroup = this.fb.group({
-    studentId: [null as number | null, Validators.required],
+    /** Existing student (has id) or a new one to be created from the name (no id). */
+    student:     [null as StudentSearchResult | null, Validators.required],
+    /** The student's class at the time of the exam. */
+    classYear:   [null as number | null, Validators.required],
+    classLetter: [null as string | null, Validators.required],
     language:  ['', Validators.required],
     level:     ['', Validators.required],
     type:      ['', Validators.required],
@@ -68,7 +75,7 @@ export class LanguageExamEditorComponent implements OnInit {
       if (user.role === Role.ADMIN) return true;
       if (user.role === Role.CONTRIBUTOR) {
         if (!exam) return true; // new exam
-        return exam.creatorId === user.id && isInCurrentSchoolYear(new Date(exam.date));
+        return exam.creatorId === user.id && isInCurrentSchoolYear(parseLocalDate(exam.date));
       }
       return false;
     })
@@ -77,6 +84,7 @@ export class LanguageExamEditorComponent implements OnInit {
   ngOnInit(): void {
     this.id = this.resolveId();
     this.subscribeToCurrentUser();
+    this.keepChipInSyncWithClass();
 
     if (this.id) {
       this.$displayMode.next('show');
@@ -100,6 +108,30 @@ export class LanguageExamEditorComponent implements OnInit {
     });
   }
 
+  /** The chip under the search shows the class being recorded for this exam, so it follows the class fields. */
+  private keepChipInSyncWithClass(): void {
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      const student = this.form.get('student')?.value as StudentSearchResult | null;
+      const classYear = this.form.get('classYear')?.value as number | null;
+      const classLetter = this.form.get('classLetter')?.value as string | null;
+      const shown = this.selectedStudents[0];
+      if (!student) {
+        return;
+      }
+      if (shown && shown.classYear === classYear && shown.classLetter === classLetter
+        && shown.currentClassYear == null && shown.currentClassLetter == null) {
+        return;
+      }
+      this.selectedStudents = [{
+        ...student,
+        classYear: classYear ?? undefined,
+        classLetter: classLetter ?? undefined,
+        currentClassYear: null,
+        currentClassLetter: null,
+      }];
+    });
+  }
+
   private resolveId(): number | null {
     const param = this.route.snapshot.paramMap.get('id');
     return param ? +param : null;
@@ -116,37 +148,59 @@ export class LanguageExamEditorComponent implements OnInit {
 
   private onExamLoaded(exam: LanguageExam): void {
     this.exam$.next(exam);
-    this.form.patchValue({
-      studentId: exam.studentId,
-      language:  exam.language,
-      level:     exam.level,
-      type:      exam.type,
-      teacher:   exam.teacher,
-      date:      exam.date,
-      examBody:  exam.examBody,
-    });
-    this.selectedStudents = [{
+    const student = {
       id: exam.studentId,
       studentId: exam.studentId,
       firstName: exam.studentFirstName,
       lastName:  exam.studentLastName,
+      classYear: exam.classYear ?? undefined,
+      classLetter: exam.classLetter ?? undefined,
       participations: [],
       fullName: `${exam.studentFirstName} ${exam.studentLastName}`,
-      currentClassYear: 0,
-      currentClassLetter: '',
-    } as StudentSearchResult];
+    } as StudentSearchResult;
+
+    this.form.patchValue({
+      student,
+      classYear:   exam.classYear ?? null,
+      classLetter: exam.classLetter ?? null,
+      language:    exam.language,
+      level:       exam.level,
+      type:        exam.type,
+      teacher:     exam.teacher,
+      date:        exam.date,
+      examBody:    exam.examBody,
+    });
+    this.selectedStudents = [student];
     this.form.disable();
   }
 
-  onStudentSelected(student: StudentSearchResult): void {
-    const studentId = (student as any).id ?? student.studentId;
-    this.selectedStudents = [student];
-    this.form.patchValue({ studentId });
+  /** Read-only label, e.g. "Bodri László – 9. c (2025/26)". */
+  get studentLabel(): string {
+    const student = this.form.get('student')?.value as StudentSearchResult | null;
+    if (!student) {
+      return '';
+    }
+    const name = `${student.lastName} ${student.firstName}`;
+    const schoolClass = formatClass(this.form.get('classYear')?.value, this.form.get('classLetter')?.value, this.exam$.getValue()?.schoolYear);
+    return schoolClass ? `${name} – ${schoolClass}` : name;
   }
 
-  onStudentRemoved(_student: StudentSearchResult): void {
+  onStudentSelected(student: StudentSearchResult): void {
+    this.selectedStudents = [student];
+    this.form.patchValue({ student });
+    this.form.get('student')?.markAsTouched();
+
+    // Prefill the class: a new student brings the class entered with it, an existing one its most recent known class.
+    const classYear = student.isNew ? student.classYear : student.currentClassYear;
+    const classLetter = student.isNew ? student.classLetter : student.currentClassLetter;
+    if (classYear && classLetter) {
+      this.form.patchValue({ classYear: Number(classYear), classLetter: classLetter.toLowerCase() });
+    }
+  }
+
+  onStudentRemoved(): void {
     this.selectedStudents = [];
-    this.form.patchValue({ studentId: null });
+    this.form.patchValue({ student: null });
   }
 
   editMode(): void {
@@ -168,16 +222,7 @@ export class LanguageExamEditorComponent implements OnInit {
     }
 
     this.isLoading = true;
-    const raw = this.form.getRawValue();
-    const data: CreateLanguageExamData = {
-      studentId: raw.studentId,
-      language:  raw.language,
-      level:     raw.level,
-      type:      raw.type,
-      teacher:   raw.teacher,
-      date:      raw.date,
-      examBody:  raw.examBody,
-    };
+    const data = buildLanguageExamPayload(this.form.getRawValue());
 
     const request$ = this.id
       ? this.service.update(this.id, data)

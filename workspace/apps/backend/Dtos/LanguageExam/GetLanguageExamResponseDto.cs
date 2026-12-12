@@ -6,6 +6,9 @@ public class GetLanguageExamResponseDto
   public int StudentId { get; set; }
   public string StudentFirstName { get; set; } = string.Empty;
   public string StudentLastName { get; set; } = string.Empty;
+  public int? ClassYear { get; set; }
+  public string? ClassLetter { get; set; }
+  public int SchoolYear { get; set; }
   public string Language { get; set; } = string.Empty;
   public string Level { get; set; } = string.Empty;
   public string Type { get; set; } = string.Empty;

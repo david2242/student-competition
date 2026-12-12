@@ -140,4 +140,21 @@ describe('ParticipantEditorComponent', () => {
             expect(participantService.removeParticipant).toHaveBeenCalledWith(0);
         });
     });
+
+    describe('onSelectStudent', () => {
+        it('adds a student with a known class directly', () => {
+            component.onSelectStudent({ id: 7, firstName: 'Anna', lastName: 'Kiss', fullName: 'Anna Kiss', currentClassYear: 10, currentClassLetter: 'b', participations: [] });
+
+            expect(participantService.addParticipant).toHaveBeenCalledWith(expect.objectContaining({ studentId: 7, classYear: 10, classLetter: 'b' }));
+            expect(component.showAddForm).toBe(false);
+        });
+
+        it('asks for the class when the student has none recorded yet', () => {
+            component.onSelectStudent({ id: 8, firstName: 'László', lastName: 'Bodri', fullName: 'László Bodri', currentClassYear: null, currentClassLetter: null, participations: [] });
+
+            expect(participantService.addParticipant).not.toHaveBeenCalled();
+            expect(component.showAddForm).toBe(true);
+            expect(component.newParticipantData).toEqual({ studentId: 8, firstName: 'László', lastName: 'Bodri' });
+        });
+    });
 });

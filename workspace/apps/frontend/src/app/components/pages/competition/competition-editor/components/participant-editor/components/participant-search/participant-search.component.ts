@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { formatClass } from '@/app/models/school-class';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { StudentSearchResult } from "@/app/components/pages/competition/competition-editor";
@@ -45,13 +46,22 @@ import { StudentSearchResult } from "@/app/components/pages/competition/competit
               >
                 <div class="d-flex justify-content-between align-items-center">
                   <div>
-                    <strong>{{ student.fullName }}</strong>
-                    <span class="ms-2 text-muted">
-                      {{ student.currentClassYear }}. {{ student.currentClassLetter }}
-                    </span>
+                    <strong>{{ student.lastName }} {{ student.firstName }}</strong>
+                    @if (currentClass(student); as schoolClass) {
+                      <span class="ms-2 text-muted">{{ schoolClass }}</span>
+                    }
                   </div>
-                  <span class="badge bg-primary rounded-pill">
-                    {{ student.participations.length }} verseny
+                  <span class="d-flex gap-1">
+                    @if (student.participations.length > 0 || !student.languageExams?.length) {
+                      <span class="badge bg-primary rounded-pill">
+                        {{ student.participations.length }} verseny
+                      </span>
+                    }
+                    @if (student.languageExams?.length) {
+                      <span class="badge bg-info text-dark rounded-pill">
+                        {{ student.languageExams?.length }} nyelvvizsga
+                      </span>
+                    }
                   </span>
                 </div>
                 @if (student.participations.length > 0) {
@@ -95,6 +105,11 @@ export class ParticipantSearchComponent {
   onSelectStudent(student: StudentSearchResult): void {
     this.selectStudent.emit(student);
     this.searchQuery = '';
+  }
+
+  /** "9. a (2026/27)" from the most recent recorded class (competition or language exam). */
+  currentClass(student: StudentSearchResult): string {
+    return formatClass(student.currentClassYear, student.currentClassLetter, student.currentSchoolYear);
   }
 
   onAddNewClick(): void {

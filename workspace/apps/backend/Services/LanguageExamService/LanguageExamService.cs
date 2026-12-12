@@ -100,27 +100,54 @@ public class LanguageExamService : ILanguageExamService
     return _mapper.Map<GetLanguageExamResponseDto>(exam);
   }
 
+  /// <summary>
+  /// Copies the request onto the exam. A new student (given by name) is attached through the
+  /// navigation property, so it is saved together with the exam in a single SaveChanges.
+  /// </summary>
+  private async Task ApplyAsync(LanguageExam exam, LanguageExamWriteRequestDto dto)
+  {
+    exam.Student     = await ResolveStudentAsync(dto);
+    exam.ClassYear   = dto.ClassYear;
+    exam.ClassLetter = dto.ClassLetter.Trim().ToLowerInvariant();
+    exam.Language    = dto.Language;
+    exam.Level       = dto.Level;
+    exam.Type        = dto.Type;
+    exam.Teacher     = dto.Teacher;
+    exam.Date        = dto.Date;
+    exam.ExamBody    = dto.ExamBody;
+    exam.UpdatedAt   = DateTime.UtcNow;
+  }
+
+  /// <summary>
+  /// Names are not unique, so a student given by name is always a new student;
+  /// an existing student is identified only by an explicit <see cref="LanguageExamWriteRequestDto.StudentId"/>.
+  /// </summary>
+  private async Task<Student> ResolveStudentAsync(LanguageExamWriteRequestDto dto)
+  {
+    if (dto.StudentId.HasValue)
+    {
+      return await _context.Students.FirstOrDefaultAsync(s => s.Id == dto.StudentId.Value)
+        ?? throw new KeyNotFoundException($"Student with ID {dto.StudentId} not found");
+    }
+
+    return new Student
+    {
+      FirstName = dto.FirstName!.Trim(),
+      LastName  = dto.LastName!.Trim()
+    };
+  }
+
   public async Task<GetLanguageExamResponseDto> AddAsync(AddLanguageExamRequestDto dto, string userId)
   {
     if (!await IsAdminAsync(userId) && !SchoolYearHelper.IsCurrentSchoolYear(dto.Date))
       throw new UnauthorizedAccessException("Csak az aktuális tanévbe rögzíthet nyelvvizsgát");
 
-    var student = await _context.Students.FirstOrDefaultAsync(s => s.Id == dto.StudentId)
-      ?? throw new KeyNotFoundException($"Student with ID {dto.StudentId} not found");
-
     var exam = new LanguageExam
     {
-      StudentId = dto.StudentId,
-      Language  = dto.Language,
-      Level     = dto.Level,
-      Type      = dto.Type,
-      Teacher   = dto.Teacher,
-      Date      = dto.Date,
-      ExamBody  = dto.ExamBody,
       CreatedAt = DateTime.UtcNow,
-      UpdatedAt = DateTime.UtcNow,
       CreatorId = userId
     };
+    await ApplyAsync(exam, dto);
 
     _context.LanguageExams.Add(exam);
     await _context.SaveChangesAsync();
@@ -147,17 +174,7 @@ public class LanguageExamService : ILanguageExamService
     if (!isAdmin && !SchoolYearHelper.IsCurrentSchoolYear(dto.Date))
       throw new UnauthorizedAccessException("A nyelvvizsga dátuma csak az aktuális tanévbe eshet");
 
-    _ = await _context.Students.FirstOrDefaultAsync(s => s.Id == dto.StudentId)
-      ?? throw new KeyNotFoundException($"Student with ID {dto.StudentId} not found");
-
-    exam.StudentId = dto.StudentId;
-    exam.Language  = dto.Language;
-    exam.Level     = dto.Level;
-    exam.Type      = dto.Type;
-    exam.Teacher   = dto.Teacher;
-    exam.Date      = dto.Date;
-    exam.ExamBody  = dto.ExamBody;
-    exam.UpdatedAt = DateTime.UtcNow;
+    await ApplyAsync(exam, dto);
 
     await _context.SaveChangesAsync();
 
