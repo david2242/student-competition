@@ -1,88 +1,102 @@
-<app-competition-header location="top" [id]="id" [userRole]="userRole"
-  [isDeletable]="(isCompetitionModifiable$ | async) || false"
-  (back)="goBack()"
-  (delete)="deleteCompetition()">
-</app-competition-header>
-<div class="container">
+<div class="container editor-page">
+  <app-competition-header location="top" [id]="id" [userRole]="userRole"
+    [mode]="($displayMode | async) || 'show'"
+    [isDeletable]="(isCompetitionModifiable$ | async) || false"
+    (back)="goBack()"
+    (delete)="deleteCompetition()">
+  </app-competition-header>
+
   <form [formGroup]="formService.competitionForm" (ngSubmit)="onSubmit()"
-    [ngClass]="{'needs-validation': ($displayMode | async) == 'edit'}" class="mb-4" novalidate>
-    <div class="row flex flex-row align-items-center">
-      <div class="col-sm-12 col-md-5 mb-3">
-        <app-competition-field [label]="'Verseny neve'" [id]="'name'" [control]="formService.name"
-          [displayMode]="($displayMode | async) || 'show'"
-          [errorMessage]="'Kérem töltse ki a verseny nevét'"></app-competition-field>
-      </div>
-      <div class="col-sm-12 col-md-1 pt-3 ps-4">
-        <app-competition-checkbox-field [label]="'OKTV'" [id]="'oktv'" [control]="formService.oktv"
-          [displayMode]="($displayMode | async) || 'show'"
-          (toggle)="formService.toggleOktv($event)"></app-competition-checkbox-field>
-      </div>
+    [ngClass]="{'needs-validation': ($displayMode | async) == 'edit'}" novalidate>
 
-      <!-- Participant Editor Component -->
-      <div class="col-12 mb-3">
-        <label class="form-label">Résztvevők</label>
-        <app-participant-editor
-          [disabled]="($displayMode | async) == 'show'"></app-participant-editor>
-      </div>
+    <section class="form-section">
+      <h2 class="form-section-title"><span class="step">1</span>A verseny</h2>
+      <div class="row align-items-center">
+        <div class="col-sm-12 col-md-9 mb-3">
+          <app-competition-field [label]="'Verseny neve'" [id]="'name'" [control]="formService.name"
+            [displayMode]="($displayMode | async) || 'show'"
+            [errorMessage]="'Kérem töltse ki a verseny nevét'"></app-competition-field>
+        </div>
+        <div class="col-sm-12 col-md-3 pt-md-4 mb-3">
+          <app-competition-checkbox-field [label]="'OKTV'" [id]="'oktv'" [control]="formService.oktv"
+            [displayMode]="($displayMode | async) || 'show'"
+            (toggle)="formService.toggleOktv($event)"></app-competition-checkbox-field>
+        </div>
 
-      <div class="col-sm-12 col-md-5 mb-3">
-        <app-competition-field [label]="'Helyszín'" [id]="'location'" [control]="formService.location"
-          [displayMode]="($displayMode | async) || 'show'"
-          [errorMessage]="'Kérem töltse ki a verseny helyszínét'"></app-competition-field>
-      </div>
-      <div class="col-sm-12 col-md-1 pt-3 ps-4">
-        <app-competition-checkbox-field [label]="'Online'" [id]="'online'" [control]="formService.online"
-          [displayMode]="($displayMode | async) || 'show'"
-          (toggle)="formService.toggleOnline($event)"></app-competition-checkbox-field>
-      </div>
-      <div class="col-sm-12 col-md-6 mb-3">
-        <app-competition-list-field [label]="'Tantárgy / Téma'" [formArray]="formService.subject"
-          [displayMode]="($displayMode | async) || 'show'" [options]="subjects" [addButtonLabel]="'Tantárgy hozzáadása'"
-          [errorMessage]="'Kérem töltse ki a tantárgyat vagy a tematikát'" (add)="formService.addSubject('')"
-          (remove)="formService.removeSubject($event)"></app-competition-list-field>
-      </div>
-      <div class="col-sm-12 col-md-6 mb-3">
-        <app-competition-list-field [label]="'Felkészítő tanár'" [formArray]="formService.teacher"
-          [displayMode]="($displayMode | async) || 'show'" [options]="teachers" [addButtonLabel]="'Tanár hozzáadása'"
-          [errorMessage]="'Kérem adja meg a felkészítő tanár nevét'" [canDeleteFirst]="true"
-          [emptyMessage]="'Nincs megadva felkészítő tanár'" (add)="formService.addTeacher('')"
-          (remove)="formService.removeTeacher($event)"></app-competition-list-field>
-      </div>
-      <div class="col-sm-12 col-md-6 mb-3">
-        <app-competition-date-field [label]="'Verseny (vagy eredményhirdetés) dátuma'" [id]="'date'"
-          [control]="formService.date" [displayMode]="($displayMode | async) || 'show'"></app-competition-date-field>
-      </div>
-      <div class="col-sm-12 col-md-6 mb-3">
-        <app-competition-select-field [label]="'Verseny típusa'" [id]="'level'" [control]="formService.level"
-          [displayMode]="($displayMode | async) || 'show'" [placeholder]="'Válasszon típust!'" [options]="levelOptions"
-          [errorMessage]="'Kérem adja meg a verseny körzetét!'"></app-competition-select-field>
-      </div>
+        <div class="col-sm-12 col-md-9 mb-3">
+          <app-competition-field [label]="'Helyszín'" [id]="'location'" [control]="formService.location"
+            [displayMode]="($displayMode | async) || 'show'"
+            [errorMessage]="'Kérem töltse ki a verseny helyszínét'"></app-competition-field>
+        </div>
+        <div class="col-sm-12 col-md-3 pt-md-4 mb-3">
+          <app-competition-checkbox-field [label]="'Online'" [id]="'online'" [control]="formService.online"
+            [displayMode]="($displayMode | async) || 'show'"
+            (toggle)="formService.toggleOnline($event)"></app-competition-checkbox-field>
+        </div>
 
-      <div class="col-sm-12 col-md-6 mb-3">
-        <app-competition-select-field [label]="'Verseny szintje'" [id]="'round'" [control]="formService.round"
-          [displayMode]="($displayMode | async) || 'show'" [placeholder]="'Válasszon szintet!'"
-          [options]="(formService.filteredRounds$ | async) ?? []"
-          [errorMessage]="'Kérem adja meg a verseny szintjét!'"></app-competition-select-field>
+        <div class="col-sm-12 col-md-6 mb-3">
+          <app-competition-date-field [label]="'Verseny (vagy eredményhirdetés) dátuma'" [id]="'date'"
+            [control]="formService.date" [displayMode]="($displayMode | async) || 'show'"></app-competition-date-field>
+        </div>
+        <div class="col-sm-12 col-md-6 mb-3">
+          <app-competition-list-field [label]="'Tantárgy / Téma'" [formArray]="formService.subject"
+            [displayMode]="($displayMode | async) || 'show'" [options]="subjects" [addButtonLabel]="'Tantárgy hozzáadása'"
+            [errorMessage]="'Kérem töltse ki a tantárgyat vagy a tematikát'" (add)="formService.addSubject('')"
+            (remove)="formService.removeSubject($event)"></app-competition-list-field>
+        </div>
+
+        <div class="col-sm-12 col-md-6 mb-3">
+          <app-competition-select-field [label]="'Verseny típusa'" [id]="'level'" [control]="formService.level"
+            [displayMode]="($displayMode | async) || 'show'" [placeholder]="'Válasszon típust!'" [options]="levelOptions"
+            [errorMessage]="'Kérem adja meg a verseny körzetét!'"></app-competition-select-field>
+        </div>
+        <div class="col-sm-12 col-md-6 mb-3">
+          <app-competition-select-field [label]="'Verseny szintje'" [id]="'round'" [control]="formService.round"
+            [displayMode]="($displayMode | async) || 'show'" [placeholder]="'Válasszon szintet!'"
+            [options]="(formService.filteredRounds$ | async) ?? []"
+            [errorMessage]="'Kérem adja meg a verseny szintjét!'"></app-competition-select-field>
+        </div>
+
+        <div class="col-sm-12 col-md-6 mb-3">
+          <app-competition-list-field [label]="'Verseny formája'" [formArray]="formService.forms"
+            [displayMode]="($displayMode | async) || 'show'" [inputType]="'select'" [options]="formOptions"
+            [addButtonLabel]="'Több hozzáadása'" [errorMessage]="'Kérem adja meg a verseny formáját!'"
+            (add)="formService.addForm()" (remove)="formService.removeForm($event)"></app-competition-list-field>
+        </div>
+        <div class="col-sm-12 col-md-6 mb-3">
+          <app-competition-list-field [label]="'Felkészítő tanár'" [formArray]="formService.teacher"
+            [displayMode]="($displayMode | async) || 'show'" [options]="teachers" [addButtonLabel]="'Tanár hozzáadása'"
+            [errorMessage]="'Kérem adja meg a felkészítő tanár nevét'" [canDeleteFirst]="true"
+            [emptyMessage]="'Nincs megadva felkészítő tanár'" (add)="formService.addTeacher('')"
+            (remove)="formService.removeTeacher($event)"></app-competition-list-field>
+        </div>
       </div>
-      <div class="col-sm-12 col-md-6 mb-3">
-        <app-competition-list-field [label]="'Verseny formája'" [formArray]="formService.forms"
-          [displayMode]="($displayMode | async) || 'show'" [inputType]="'select'" [options]="formOptions"
-          [addButtonLabel]="'Több hozzáadása'" [errorMessage]="'Kérem adja meg a verseny formáját!'"
-          (add)="formService.addForm()" (remove)="formService.removeForm($event)"></app-competition-list-field>
+    </section>
+
+    <section class="form-section">
+      <h2 class="form-section-title"><span class="step">2</span>Résztvevők</h2>
+      @if (($displayMode | async) === 'edit') {
+        <p class="form-section-help">Keresse meg a tanulót a neve alapján. Ha még nem szerepel a rendszerben, vegye fel újként.</p>
+      }
+      <app-participant-editor
+        [disabled]="($displayMode | async) == 'show'"></app-participant-editor>
+    </section>
+
+    <section class="form-section">
+      <h2 class="form-section-title"><span class="step">3</span>Eredmény</h2>
+      <app-competition-result [formGroup]="formService.result"
+        [displayMode]="($displayMode | async) || 'show'"></app-competition-result>
+      <div class="row">
+        <div class="col-sm-12 col-md-6">
+          <app-competition-field [label]="'Megjegyzés'" [id]="'note'" [control]="formService.other"
+            [displayMode]="($displayMode | async) || 'show'" [type]="'textarea'"></app-competition-field>
+        </div>
       </div>
-      <div class="col-12 mb-3">
-        <h4>Eredmény</h4>
-        <app-competition-result [formGroup]="formService.result"
-          [displayMode]="($displayMode | async) || 'show'"></app-competition-result>
-      </div>
-      <div class="col-sm-12 col-md-6 mb-3">
-        <app-competition-field [label]="'Megjegyzés'" [id]="'note'" [control]="formService.other"
-          [displayMode]="($displayMode | async) || 'show'" [type]="'textarea'"></app-competition-field>
-      </div>
-      <app-competition-header location="bottom" [mode]="($displayMode | async) || 'show'" [id]="id"
-        [userRole]="userRole" [isEditable]="(isCompetitionModifiable$ | async) || false" [isLoading]="isLoading"
-        (edit)="editMode()" (cancel)="showMode()" (save)="onSubmit()">
-      </app-competition-header>
-    </div>
+    </section>
+
+    <app-competition-header location="bottom" [mode]="($displayMode | async) || 'show'" [id]="id"
+      [userRole]="userRole" [isEditable]="(isCompetitionModifiable$ | async) || false" [isLoading]="isLoading"
+      (edit)="editMode()" (cancel)="showMode()" (save)="onSubmit()">
+    </app-competition-header>
   </form>
 </div>

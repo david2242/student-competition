@@ -1,5 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { formatClass } from '@/app/models/school-class';
+import { formatHuDate, psgGridTheme, PSG_DEFAULT_COL_DEF, PSG_GRID_LOCALE_TEXT } from '@/app/components/shared/grid/psg-grid';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { LanguageExamService, LanguageExamSearchParams } from '@/app/services/language-exam.service';
@@ -8,7 +9,7 @@ import { NotificationService } from '@/app/services/notification.service';
 import { AuthService } from '@/app/services/auth.service';
 import { LanguageExamSearchPanelComponent } from './language-exam-search-panel/language-exam-search-panel.component';
 import { AgGridAngular } from 'ag-grid-angular';
-import type { ColDef, SizeColumnsToFitGridStrategy, RowClickedEvent } from 'ag-grid-community';
+import type { ColDef, RowClickedEvent } from 'ag-grid-community';
 import {
   ModuleRegistry,
   ClientSideRowModelModule,
@@ -51,40 +52,40 @@ export class LanguageExamListComponent implements OnInit {
   hasActiveFilters = false;
 
   colDefs: ColDef[] = [
-    { field: 'id', headerName: '#', minWidth: 50, width: 60, filter: false },
+    { field: 'id', headerName: '#', minWidth: 70, width: 70, filter: false },
     {
       field: 'student',
       headerName: 'Tanuló',
+      flex: 2,
+      minWidth: 200,
       valueGetter: (p) => `${p.data.studentLastName} ${p.data.studentFirstName}`,
     },
     {
       field: 'class',
       headerName: 'Osztály',
-      width: 100,
+      width: 120,
       valueGetter: (p) => formatClass(p.data.classYear, p.data.classLetter),
     },
-    { field: 'language', headerName: 'Nyelv' },
-    { field: 'level', headerName: 'Szint', width: 90 },
-    { field: 'type', headerName: 'Típus' },
-    { field: 'examBody', headerName: 'Vizsgaszervező' },
-    { field: 'teacher', headerName: 'Tanár' },
+    { field: 'language', headerName: 'Nyelv', flex: 1 },
+    { field: 'level', headerName: 'Szint', width: 100 },
+    { field: 'type', headerName: 'Típus', flex: 1 },
+    { field: 'examBody', headerName: 'Vizsgaszervező', flex: 1, minWidth: 160 },
+    { field: 'teacher', headerName: 'Tanár', flex: 1.5, minWidth: 160 },
     {
       field: 'date',
       headerName: 'Dátum',
+      width: 165,
+      minWidth: 165,
       valueGetter: (p) => p.data.date ? p.data.date.toString() : '',
+      valueFormatter: (p) => formatHuDate(p.value),
     },
   ];
 
-  autoSizeStrategy: SizeColumnsToFitGridStrategy = {
-    type: 'fitGridWidth',
-    defaultMinWidth: 10,
-  };
+  readonly gridTheme = psgGridTheme;
+  readonly localeText = PSG_GRID_LOCALE_TEXT;
 
   defaultColDef: ColDef<LanguageExam> = {
-    sortable: true,
-    unSortIcon: true,
-    filter: true,
-    resizable: true,
+    ...PSG_DEFAULT_COL_DEF,
     minWidth: 100,
   };
 

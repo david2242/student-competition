@@ -1,32 +1,37 @@
-<!-- Header / Back -->
-<div class="container my-2">
-  <div class="d-flex justify-content-between align-items-center">
-    <a routerLink="/language-exams" class="btn btn-outline-secondary btn-sm">
-      <i class="bi bi-chevron-left"></i> Vissza
-    </a>
+<div class="container editor-page">
+  <!-- Header / Back -->
+  <div class="page-header editor-header">
+    <div>
+      <a routerLink="/language-exams" class="btn btn-link back-link">
+        <i class="bi bi-arrow-left"></i> Vissza a listához
+      </a>
+      <h1 class="page-title">
+        {{ id == null ? 'Új nyelvvizsga rögzítése' : (($displayMode | async) === 'edit' ? 'Nyelvvizsga szerkesztése' : 'Nyelvvizsga adatai') }}
+      </h1>
+    </div>
     @if (id != null && userRole !== Role.VIEWER) {
       @if (isModifiable$ | async) {
-        <button type="button" class="btn btn-outline-danger btn-sm" (click)="deleteExam()">
-          Nyelvvizsga törlése
+        <button type="button" class="btn btn-outline-danger" (click)="deleteExam()">
+          <i class="bi bi-trash"></i> Nyelvvizsga törlése
         </button>
       } @else {
         <span class="form-text">A törlés számodra nem lehetséges</span>
       }
     }
   </div>
-</div>
 
-<div class="container mb-4">
   <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-    <div class="row g-3">
+    <section class="form-section">
+    <h2 class="form-section-title"><span class="step">1</span>Tanuló</h2>
+    <div class="row g-3 mb-3">
 
       <!-- Student -->
       <div class="col-12">
-        <label class="form-label fw-semibold">Tanuló</label>
+        <label class="form-label">Tanuló neve</label>
         @if (($displayMode | async) === 'edit') {
           <app-student-search
             label=""
-            placeholder="Keress tanuló nevére..."
+            placeholder="Kezdje el gépelni a tanuló nevét…"
             [selectedStudents]="selectedStudents"
             (studentSelected)="onStudentSelected($event)"
             (studentRemoved)="onStudentRemoved()"
@@ -67,6 +72,12 @@
           <div class="form-text">A tanuló osztálya a vizsga időpontjában – ez alapján lehet később beazonosítani.</div>
         </div>
       }
+    </div>
+    </section>
+
+    <section class="form-section">
+    <h2 class="form-section-title"><span class="step">2</span>A vizsga</h2>
+    <div class="row g-3 mb-3">
 
       <!-- Language -->
       <div class="col-sm-12 col-md-6">
@@ -162,11 +173,14 @@
         }
       </div>
 
+    </div>
+    </section>
+
       <!-- Action buttons -->
-      <div class="col-12 d-flex justify-content-between mt-2">
+      <div class="editor-actions">
         @if (($displayMode | async) === 'show' && userRole !== Role.VIEWER) {
           @if (isModifiable$ | async) {
-            <button type="button" class="btn btn-outline-secondary" (click)="editMode()">Szerkesztés</button>
+            <button type="button" class="btn btn-primary btn-lg" (click)="editMode()"><i class="bi bi-pencil"></i> Szerkesztés</button>
           } @else {
             <span class="form-text">A szerkesztés számodra nem lehetséges</span>
           }
@@ -174,10 +188,10 @@
         @if (($displayMode | async) === 'edit') {
           <div class="d-flex gap-2 ms-auto">
             @if (id != null) {
-              <button type="button" class="btn btn-outline-secondary" (click)="cancelEdit()">Mégse</button>
+              <button type="button" class="btn btn-outline-secondary btn-lg" (click)="cancelEdit()">Mégse</button>
             }
-            <button type="submit" class="btn btn-primary" [disabled]="isLoading">
-              @if (!isLoading) { Mentés }
+            <button type="submit" class="btn btn-primary btn-lg" [disabled]="isLoading">
+              @if (!isLoading) { <i class="bi bi-check-lg"></i> Mentés }
               @else {
                 <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                 <span class="visually-hidden">Mentés...</span>
@@ -186,7 +200,5 @@
           </div>
         }
       </div>
-
-    </div>
   </form>
 </div>

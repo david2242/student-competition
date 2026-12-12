@@ -1,10 +1,13 @@
 <div class="container">
-  <div class="d-flex justify-content-between align-items-center mt-3 mb-1">
-    <h5 class="mb-0">Versenyek</h5>
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Versenyek</h1>
+      <p class="page-subtitle">A tanulók versenyeredményei. Egy sorra kattintva megnyílik a verseny.</p>
+    </div>
     <a *ngIf="(authService.$currentUser | async)?.role !== 'viewer'"
        routerLink="/competition-editor"
-       class="btn btn-primary btn-sm">
-      <i class="bi bi-plus-lg me-1"></i>Új verseny
+       class="btn btn-primary btn-lg">
+      <i class="bi bi-plus-lg"></i>Új verseny
     </a>
   </div>
 
@@ -14,8 +17,8 @@
   />
 
   <div class="d-flex align-items-center gap-2 mb-2">
-    <label class="form-label mb-0 fw-semibold">Tanév:</label>
-    <select class="form-select form-select-sm w-auto"
+    <label class="form-label mb-0" for="schoolYearSelect">Tanév:</label>
+    <select id="schoolYearSelect" class="form-select w-auto"
             [(ngModel)]="selectedSchoolYear"
             (ngModelChange)="onSchoolYearChange()">
       <option *ngFor="let year of availableSchoolYears" [ngValue]="year">
@@ -31,9 +34,14 @@
     <button type="button" class="btn btn-link btn-sm p-0 text-secondary" (click)="onReset()">Szűrők törlése</button>
   </div>
 
+  <p class="grid-legend"><span class="grid-legend-swatch"></span>Kiemelve: az Ön által rögzített versenyek</p>
+
   <ag-grid-angular
-    class="ag-theme-alpine mt-3"
+    class="psg-grid"
     domLayout="autoHeight"
+    [theme]="gridTheme"
+    [localeText]="localeText"
+    [suppressMenuHide]="false"
     [rowData]="rowData"
     [columnDefs]="colDefs"
     [autoSizeStrategy]="autoSizeStrategy"
