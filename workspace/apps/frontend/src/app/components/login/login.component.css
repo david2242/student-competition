@@ -1,0 +1,25 @@
+.login-page {
+  display: flex;
+  justify-content: center;
+  padding: 4rem 1rem;
+}
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  box-shadow: 0 8px 30px rgba(16, 24, 40, .08);
+}
+.login-card .card-body { padding: 2.25rem; }
+.login-mark {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: 0 auto 1rem;
+  border-radius: 1rem;
+  background: var(--bs-primary);
+  color: #fff;
+  font-size: 1.75rem;
+}
+.login-title { text-align: center; font-size: 1.625rem; margin-bottom: .25rem; }
+.login-subtitle { text-align: center; color: #5b6575; margin-bottom: 1.75rem; }
+.login-help { margin: 1.25rem 0 0; text-align: center; font-size: .9375rem; color: #5b6575; }

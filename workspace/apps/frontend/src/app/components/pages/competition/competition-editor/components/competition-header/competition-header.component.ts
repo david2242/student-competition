@@ -25,4 +25,9 @@ export class CompetitionHeaderComponent {
     @Output() save = new EventEmitter<void>();
 
     protected readonly Role = Role;
+
+    get title(): string {
+        if (this.id == null) return 'Új verseny rögzítése';
+        return this.mode === 'edit' ? 'Verseny szerkesztése' : 'Verseny adatai';
+    }
 }

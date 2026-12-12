@@ -1,42 +1,43 @@
 @if (location === 'top') {
-<div class="container my-2">
-    <div class="row">
-        <div class="col d-flex flex-row justify-content-between align-items-center">
-            <button type="button" class="btn btn-outline-secondary btn-sm" (click)="back.emit()">
-                <i class="bi bi-chevron-left"></i> Vissza
-            </button>
-            @if (id != null && userRole !== Role.VIEWER) {
-                @if (isDeletable) {
-                <button type="button" class="btn btn-outline-danger btn-sm m-1" (click)="delete.emit()">Verseny törlése</button>
-                } @else {
-                <div class="form-text">A verseny törlése számodra nem lehetséges</div>
-                }
-            }
-        </div>
+<div class="page-header editor-header">
+    <div>
+        <button type="button" class="btn btn-link back-link" (click)="back.emit()">
+            <i class="bi bi-arrow-left"></i> Vissza a listához
+        </button>
+        <h1 class="page-title">{{ title }}</h1>
     </div>
+    @if (id != null && userRole !== Role.VIEWER) {
+        @if (isDeletable) {
+        <button type="button" class="btn btn-outline-danger" (click)="delete.emit()">
+            <i class="bi bi-trash"></i> Verseny törlése
+        </button>
+        } @else {
+        <div class="form-text">A verseny törlése számodra nem lehetséges</div>
+        }
+    }
 </div>
 }
 
 @if (location === 'bottom') {
-<div class="row mt-3">
-    <div class="col d-flex flex-row justify-content-between">
-        @if (mode === 'show' && userRole !== Role.VIEWER) {
-          @if (isEditable) {
-          <button type="button" class="btn btn-outline-secondary" (click)="edit.emit()">Szerkesztés</button>
-          } @else {
-          <div class="form-text">A verseny szerkesztése számodra nem lehetséges</div>
-          }
-        }
-        @if (mode === 'edit' && id != null) {
-        <button type="button" class="btn btn-outline-secondary" (click)="cancel.emit()">Mégse</button>
-        }
-        @if (mode === 'edit') {
-        <button [disabled]="isLoading" type="button" (click)="save.emit()" class="btn btn-primary">
-            <span *ngIf="!isLoading">Mentés</span>
-            <span *ngIf="isLoading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-            <span *ngIf="isLoading" class="visually-hidden">Mentés...</span>
-        </button>
-        }
-    </div>
+<div class="editor-actions">
+    @if (mode === 'show' && userRole !== Role.VIEWER) {
+      @if (isEditable) {
+      <button type="button" class="btn btn-primary btn-lg" (click)="edit.emit()">
+          <i class="bi bi-pencil"></i> Szerkesztés
+      </button>
+      } @else {
+      <div class="form-text">A verseny szerkesztése számodra nem lehetséges</div>
+      }
+    }
+    @if (mode === 'edit' && id != null) {
+    <button type="button" class="btn btn-outline-secondary btn-lg" (click)="cancel.emit()">Mégse</button>
+    }
+    @if (mode === 'edit') {
+    <button [disabled]="isLoading" type="button" (click)="save.emit()" class="btn btn-primary btn-lg">
+        <span *ngIf="!isLoading"><i class="bi bi-check-lg"></i> Mentés</span>
+        <span *ngIf="isLoading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+        <span *ngIf="isLoading" class="visually-hidden">Mentés...</span>
+    </button>
+    }
 </div>
 }
