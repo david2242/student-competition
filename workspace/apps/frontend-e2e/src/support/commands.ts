@@ -1,5 +1,6 @@
 /// <reference types="cypress" />
 
+// eslint-disable-next-line @typescript-eslint/no-namespace -- Cypress custom commands are typed by augmenting its global namespace
 declare namespace Cypress {
   interface Chainable {
     /** Logs in through the login page; the session is cached per user. */

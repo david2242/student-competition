@@ -28,7 +28,8 @@ describe('Nyelvvizsga rögzítése (tanárként)', () => {
     cy.get('#type').select('Írásbeli');
     cy.get('#examBody').select('ORIGÓ');
     cy.get('#teacher').type('Leszkovszki Anna');
-    cy.get('#date').type(localToday()).blur();
+    cy.get('#date').type(localToday());
+    cy.get('#date').blur();
 
     cy.contains('button', 'Mentés').click();
 
@@ -39,7 +40,8 @@ describe('Nyelvvizsga rögzítése (tanárként)', () => {
 
   it('tavalyi dátumot tanárként nem fogad el', () => {
     cy.visit('/language-exams/new');
-    cy.get('#date').type('2019-10-15').blur();
+    cy.get('#date').type('2019-10-15');
+    cy.get('#date').blur();
     cy.get('#teacher').click();
     cy.contains('aktuális tanévben kell lennie').should('be.visible');
   });
