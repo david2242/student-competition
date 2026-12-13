@@ -12,16 +12,18 @@ describe('Nyelvvizsga rögzítése (tanárként)', () => {
     cy.visit('/language-exams');
     cy.contains('Új nyelvvizsga').click();
 
-    cy.get('app-student-search input').first().type(`${lastName} László`);
-    cy.contains('Új diák felvétele').should('be.visible');
-    cy.get('input[placeholder="Vezetéknév"]').should('have.value', lastName);
-    cy.get('input[placeholder="Keresztnév"]').should('have.value', 'László');
-    cy.contains('.dropdown-item', 'Új diák felvétele').find('select').eq(0).select('9. évfolyam');
-    cy.contains('.dropdown-item', 'Új diák felvétele').find('select').eq(1).select('C osztály');
-    cy.contains('button', 'Hozzáad').click();
+    cy.get('#studentSearch').type(`${lastName} László`);
+    cy.contains('Felvétel új tanulóként').should('be.visible');
+    cy.get('#studentSearch-last').should('have.value', lastName);
+    cy.get('#studentSearch-first').should('have.value', 'László');
+    cy.contains('button', 'Felvétel').click();
 
-    cy.get('#classYear').find('option:selected').should('contain.text', '9. évfolyam');
-    cy.get('#classLetter').find('option:selected').should('contain.text', 'C');
+    cy.contains(`${lastName} László`).should('be.visible');
+    cy.contains('Új tanuló').should('be.visible');
+    cy.get('#studentSearch').should('not.exist');
+
+    cy.get('#classYear').select('9. évfolyam');
+    cy.get('#classLetter').select('C');
 
     cy.get('#language').select('Francia');
     cy.get('#level').select('B2');

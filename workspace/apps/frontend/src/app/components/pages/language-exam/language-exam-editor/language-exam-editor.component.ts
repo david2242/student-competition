@@ -44,8 +44,6 @@ export class LanguageExamEditorComponent implements OnInit {
   userRole: Role = Role.VIEWER;
   isLoading = false;
 
-  selectedStudents: StudentSearchResult[] = [];
-
   readonly languages = EXAM_LANGUAGES;
   readonly levels = EXAM_LEVELS;
   readonly types = EXAM_TYPES;
@@ -84,7 +82,7 @@ export class LanguageExamEditorComponent implements OnInit {
   ngOnInit(): void {
     this.id = this.resolveId();
     this.subscribeToCurrentUser();
-    this.keepChipInSyncWithClass();
+    this.prefillClassFromStudent();
 
     if (this.id) {
       this.$displayMode.next('show');
@@ -108,27 +106,18 @@ export class LanguageExamEditorComponent implements OnInit {
     });
   }
 
-  /** The chip under the search shows the class being recorded for this exam, so it follows the class fields. */
-  private keepChipInSyncWithClass(): void {
-    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      const student = this.form.get('student')?.value as StudentSearchResult | null;
-      const classYear = this.form.get('classYear')?.value as number | null;
-      const classLetter = this.form.get('classLetter')?.value as string | null;
-      const shown = this.selectedStudents[0];
+  /**
+   * Picking an existing student prefills the class with their most recent known class; it stays editable.
+   * "Másik tanuló" clears the student: no "required" warning while the user is still searching.
+   */
+  private prefillClassFromStudent(): void {
+    const studentControl = this.form.controls['student'];
+    studentControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((student: StudentSearchResult | null) => {
       if (!student) {
-        return;
+        studentControl.markAsUntouched();
+      } else if (student.currentClassYear && student.currentClassLetter) {
+        this.form.patchValue({ classYear: student.currentClassYear, classLetter: student.currentClassLetter.toLowerCase() });
       }
-      if (shown && shown.classYear === classYear && shown.classLetter === classLetter
-        && shown.currentClassYear == null && shown.currentClassLetter == null) {
-        return;
-      }
-      this.selectedStudents = [{
-        ...student,
-        classYear: classYear ?? undefined,
-        classLetter: classLetter ?? undefined,
-        currentClassYear: null,
-        currentClassLetter: null,
-      }];
     });
   }
 
@@ -170,7 +159,6 @@ export class LanguageExamEditorComponent implements OnInit {
       date:        exam.date,
       examBody:    exam.examBody,
     });
-    this.selectedStudents = [student];
     this.form.disable();
   }
 
@@ -183,24 +171,6 @@ export class LanguageExamEditorComponent implements OnInit {
     const name = `${student.lastName} ${student.firstName}`;
     const schoolClass = formatClass(this.form.get('classYear')?.value, this.form.get('classLetter')?.value, this.exam$.getValue()?.schoolYear);
     return schoolClass ? `${name} – ${schoolClass}` : name;
-  }
-
-  onStudentSelected(student: StudentSearchResult): void {
-    this.selectedStudents = [student];
-    this.form.patchValue({ student });
-    this.form.get('student')?.markAsTouched();
-
-    // Prefill the class: a new student brings the class entered with it, an existing one its most recent known class.
-    const classYear = student.isNew ? student.classYear : student.currentClassYear;
-    const classLetter = student.isNew ? student.classLetter : student.currentClassLetter;
-    if (classYear && classLetter) {
-      this.form.patchValue({ classYear: Number(classYear), classLetter: classLetter.toLowerCase() });
-    }
-  }
-
-  onStudentRemoved(): void {
-    this.selectedStudents = [];
-    this.form.patchValue({ student: null });
   }
 
   editMode(): void {

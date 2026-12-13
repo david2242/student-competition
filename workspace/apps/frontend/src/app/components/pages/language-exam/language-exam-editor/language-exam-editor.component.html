@@ -27,15 +27,9 @@
 
       <!-- Student -->
       <div class="col-12">
-        <label class="form-label">Tanuló neve</label>
+        <label for="studentSearch" class="form-label">Tanuló neve</label>
         @if (($displayMode | async) === 'edit') {
-          <app-student-search
-            label=""
-            placeholder="Kezdje el gépelni a tanuló nevét…"
-            [selectedStudents]="selectedStudents"
-            (studentSelected)="onStudentSelected($event)"
-            (studentRemoved)="onStudentRemoved()"
-          />
+          <app-student-search formControlName="student" inputId="studentSearch" />
           @if (form.get('student')?.touched && form.get('student')?.errors?.['required']) {
             <div class="text-danger small">Kérem válasszon egy tanulót, vagy vegyen fel újat!</div>
           }
