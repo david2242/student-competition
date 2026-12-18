@@ -40,9 +40,11 @@
         </span>
 
         @if (!($isLoggedIn | async)) {
-          <a class="btn btn-primary" routerLink="login">
-            <i class="bi bi-box-arrow-in-right"></i>Bejelentkezés
-          </a>
+          @if (!($isOnLoginPage | async)) {
+            <a class="btn btn-primary" routerLink="login">
+              <i class="bi bi-box-arrow-in-right"></i>Bejelentkezés
+            </a>
+          }
         } @else {
           @if ($currentUser | async; as user) {
           <div class="dropdown">

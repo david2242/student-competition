@@ -7,6 +7,7 @@ import { UserListComponent } from "@/app/components/pages/user/user-list/user-li
 import { UserEditorComponent } from "@/app/components/pages/user/user-editor/user-editor.component";
 import { UserAdminComponent } from "@/app/components/pages/user/user-admin/user-admin.component";
 import { adminGuard } from "@/app/guards/admin.guard";
+import { guestGuard } from '@/app/guards/guest.guard';
 import { ProfileComponent } from "@/app/components/pages/user/profile/profile.component";
 import { ChangePasswordComponent } from "@/app/components/pages/user/change-password/change-password.component";
 import { LanguageExamListComponent } from "@/app/components/pages/language-exam/language-exam-list/language-exam-list.component";
@@ -29,7 +30,7 @@ export const appRoutes: Route[] = [
   { path: 'language-exams', component: LanguageExamListComponent },
   { path: 'language-exams/new', component: LanguageExamEditorComponent },
   { path: 'language-exams/:id', component: LanguageExamEditorComponent },
-  { path: 'login', component: LoginComponent },
+  { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
   { path: 'profile', component: ProfileComponent },
   { path: 'change-password', component: ChangePasswordComponent },
   { path: '', component: WelcomeComponent },
