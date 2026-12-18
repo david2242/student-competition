@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { formatHuDate } from '@/app/components/shared/grid/psg-grid';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -30,6 +31,8 @@ import { dateValidatorsForRole, isInCurrentSchoolYear, parseLocalDate } from '..
   })]
 })
 export class LanguageExamEditorComponent implements OnInit {
+  protected readonly formatHuDate = formatHuDate;
+
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);

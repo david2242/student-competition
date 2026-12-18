@@ -1,4 +1,5 @@
 import { Component, Input } from '@angular/core';
+import { formatHuDate } from '@/app/components/shared/grid/psg-grid';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { FlatpickrDirective, provideFlatpickrDefaults } from 'angularx-flatpickr';
@@ -17,6 +18,8 @@ import { Hungarian } from 'flatpickr/dist/l10n/hu.js';
     })]
 })
 export class CompetitionDateFieldComponent {
+    protected readonly formatHuDate = formatHuDate;
+
     @Input({ required: true }) label!: string;
     @Input({ required: true }) id!: string;
     @Input({ required: true }) control!: FormControl;
