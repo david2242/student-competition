@@ -1,4 +1,4 @@
-import { formatHuDate } from './psg-grid';
+import { formatHuDate, HuDatePipe } from './hu-date';
 
 describe('formatHuDate', () => {
   it('formats an ISO date the Hungarian way', () => {
@@ -17,5 +17,11 @@ describe('formatHuDate', () => {
 
   it('passes unknown formats through unchanged', () => {
     expect(formatHuDate('nem dátum')).toBe('nem dátum');
+  });
+});
+
+describe('HuDatePipe', () => {
+  it('formats like formatHuDate', () => {
+    expect(new HuDatePipe().transform('2026-10-15')).toBe('2026. 10. 15.');
   });
 });

@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { formatClass } from '@/app/models/school-class';
+import { HuDatePipe } from '@/app/components/shared/date/hu-date';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { StudentSearchResult } from "@/app/components/pages/competition/competition-editor";
@@ -7,7 +8,7 @@ import { StudentSearchResult } from "@/app/components/pages/competition/competit
 @Component({
   selector: 'app-participant-search',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, HuDatePipe],
   template: `
     <div class="search-container mb-3">
       <label for="participantSearch" class="form-label">Keresés létező diákok között</label>
@@ -67,7 +68,7 @@ import { StudentSearchResult } from "@/app/components/pages/competition/competit
                 @if (student.participations.length > 0) {
                   <div class="mt-1 small text-muted">
                     Utoljára: {{ student.participations[0].competitionName }}
-                    ({{ student.participations[0].competitionDate | date: 'yyyy. MM. dd.' }})
+                    ({{ student.participations[0].competitionDate | huDate }})
                   </div>
                 }
               </button>

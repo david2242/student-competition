@@ -1,30 +1,23 @@
 import { Component, Input } from '@angular/core';
-import { formatHuDate } from '@/app/components/shared/grid/psg-grid';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { FlatpickrDirective, provideFlatpickrDefaults } from 'angularx-flatpickr';
-import { Hungarian } from 'flatpickr/dist/l10n/hu.js';
+import { HU_DATE_PLACEHOLDER, HU_FLATPICKR_DEFAULTS, HuDatePipe } from '@/app/components/shared/date/hu-date';
 
 @Component({
     selector: 'app-competition-date-field',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule, FlatpickrDirective],
+    imports: [CommonModule, ReactiveFormsModule, FlatpickrDirective, HuDatePipe],
     templateUrl: './competition-date-field.component.html',
     styleUrls: ['./competition-date-field.component.css'],
-    providers: [provideFlatpickrDefaults({
-        altFormat: 'Y.m.d.',
-        allowInput: true,
-        locale: Hungarian
-    })]
+    providers: [provideFlatpickrDefaults(HU_FLATPICKR_DEFAULTS)]
 })
 export class CompetitionDateFieldComponent {
-    protected readonly formatHuDate = formatHuDate;
-
     @Input({ required: true }) label!: string;
     @Input({ required: true }) id!: string;
     @Input({ required: true }) control!: FormControl;
     @Input({ required: true }) displayMode: 'show' | 'edit' = 'show';
-    @Input() placeholder = 'ÉÉÉÉ.HH.NN';
+    @Input() placeholder = HU_DATE_PLACEHOLDER;
 
     // Flatpickr auto-advances year→month but not month→day.
     // When the user finishes typing the month (YYYY.MM.), move cursor to the day field.
