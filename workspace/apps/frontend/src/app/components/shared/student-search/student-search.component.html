@@ -1,135 +1,105 @@
-<div class="mb-3 position-relative">
-  <label *ngIf="label" class="form-label">{{ label }}</label>
-  <div class="form-text mb-1">Kezdje el gépelni a diák nevét, és megjelennek a találatok.</div>
-  <div class="input-group">
+@if (student) {
+  <div class="selected-student" data-test="selected-student">
+    <i class="bi bi-person-circle selected-student-icon" aria-hidden="true"></i>
+    <div class="flex-grow-1">
+      <div class="selected-student-name">
+        {{ name(student) }}
+        @if (student.isNew) {
+          <span class="badge text-bg-success ms-1">Új tanuló</span>
+        }
+      </div>
+      <div class="small text-muted">
+        @if (student.isNew) {
+          Mentéskor kerül be a nyilvántartásba.
+        } @else if (latestClass(student)) {
+          Legutóbbi ismert osztálya: {{ latestClass(student) }}
+        }
+      </div>
+    </div>
+    @if (!disabled) {
+      <button type="button" class="btn btn-outline-secondary" data-test="change-student" (click)="change()">
+        <i class="bi bi-arrow-left-right"></i> Másik tanuló
+      </button>
+    }
+  </div>
+} @else {
+  <div class="form-text mb-1">Írja be a tanuló nevét. Ha még nincs a nyilvántartásban, itt veheti fel újként.</div>
+  <div class="position-relative">
     <input
-      #searchInput
+      [id]="inputId"
       type="text"
       class="form-control"
+      data-test="student-search-input"
       [formControl]="searchControl"
       [placeholder]="placeholder"
-      (focus)="onFocus()"
-      (click)="onInputClick($event)"
+      (blur)="markTouched()"
       autocomplete="off"
     >
-    <span class="input-group-text" *ngIf="isLoading">
-      <app-loading-spinner [size]="'sm'"></app-loading-spinner>
-    </span>
+    @if (isLoading) {
+      <span class="spinner-border spinner-border-sm text-primary search-spinner" role="status">
+        <span class="visually-hidden">Keresés…</span>
+      </span>
+    }
   </div>
 
-  <!-- Search results dropdown -->
-  <div class="dropdown-menu w-100 show d-block position-static border border-primary student-search-dropdown"
-       *ngIf="!disabled && isDropdownOpen && searchResults.length > 0"
-       (click)="onDropdownClick($event)"
-       style="z-index: 1000; background: white;">
-
-    <!-- New Student Form (always first) -->
-    <div *ngIf="searchResults[0]?.isNew" class="dropdown-item p-2 border-bottom">
-      <ng-template #newStudentTemplate let-student="$implicit">
-        <div class="d-flex flex-column">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="fw-medium text-primary">
-              <i class="bi bi-plus-circle me-1"></i> Új diák felvétele:
-            </span>
-          </div>
-          <div class="row g-2">
-            <div class="col-md-5">
-              <input type="text" class="form-control form-control-sm"
-                     [(ngModel)]="student.lastName"
-                     placeholder="Vezetéknév"
-                     (click)="$event.stopPropagation()">
-            </div>
-            <div class="col-md-5">
-              <input type="text" class="form-control form-control-sm"
-                     [(ngModel)]="student.firstName"
-                     placeholder="Keresztnév"
-                     (click)="$event.stopPropagation()">
-            </div>
-            <div class="col-md-2">
-              <button type="button" class="btn btn-sm btn-success w-100"
-                      (click)="$event.preventDefault(); $event.stopPropagation(); onSelectStudent(student);"
-                      [disabled]="!student.firstName || !student.lastName">
-                Hozzáad
-              </button>
-            </div>
-          </div>
-          <div class="row g-2 mt-2">
-            <div class="col-6">
-              <select class="form-select form-select-sm"
-                      [(ngModel)]="student.classYear"
-                      (click)="$event.stopPropagation()"
-                      (mousedown)="$event.stopPropagation()">
-                <option *ngFor="let year of classYears" [ngValue]="year">{{ year }}. évfolyam</option>
-              </select>
-            </div>
-            <div class="col-6">
-              <select class="form-select form-select-sm"
-                      [(ngModel)]="student.classLetter"
-                      (click)="$event.stopPropagation()"
-                      (mousedown)="$event.stopPropagation()">
-                <option *ngFor="let letter of classLetters" [ngValue]="letter">{{ letter | uppercase }} osztály</option>
-              </select>
-            </div>
-          </div>
+  @if (searched) {
+    <div class="search-panel mt-2">
+      @if (results.length) {
+        <div class="list-group list-group-flush" data-test="student-search-results">
+          @for (result of results; track result.id) {
+            <button type="button" class="list-group-item list-group-item-action" data-test="student-result" (click)="pick(result)">
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <span>
+                  <strong>{{ name(result) }}</strong>
+                  @if (latestClass(result); as schoolClass) {
+                    <span class="text-muted ms-2">{{ schoolClass }}</span>
+                  }
+                </span>
+                <span class="d-flex gap-1">
+                  @if (result.participations.length) {
+                    <span class="badge text-bg-secondary rounded-pill">{{ result.participations.length }} verseny</span>
+                  }
+                  @if (result.languageExams?.length) {
+                    <span class="badge text-bg-info rounded-pill">{{ result.languageExams?.length }} nyelvvizsga</span>
+                  }
+                </span>
+              </div>
+              @if (latestParticipation(result); as participation) {
+                <div class="small text-muted mt-1">
+                  Utoljára: {{ participation.competitionName }} ({{ participation.competitionDate | date:'yyyy. MM. dd.' }})
+                </div>
+              }
+            </button>
+          }
         </div>
-      </ng-template>
+      } @else {
+        <div class="px-3 py-2 text-muted small">Nincs ilyen nevű tanuló a nyilvántartásban.</div>
+      }
 
-      <ng-container *ngTemplateOutlet="newStudentTemplate; context: {$implicit: searchResults[0]}"></ng-container>
-    </div>
-
-    <!-- Search Results -->
-    <div class="dropdown-header small fw-bold" *ngIf="searchResults.length > 1">Találatok</div>
-
-    <div *ngFor="let student of searchResults; let i = index; trackBy: trackByStudentId" class="dropdown-item p-2">
-      <div *ngIf="!student.isNew"
-           class="d-flex flex-column"
-           (click)="!isStudentSelected(student) && onSelectStudent(student)"
-           [class.cursor-pointer]="!isStudentSelected(student)"
-           [title]="getStudentTooltip(student)">
-        <div class="d-flex justify-content-between align-items-center">
-          <span class="fw-medium">
-            {{ student.lastName }} {{ student.firstName }}
-            <span *ngIf="currentClass(student) as schoolClass" class="text-muted ms-1">{{ schoolClass }}</span>
-          </span>
-          <span class="d-flex gap-1">
-            <span class="badge bg-secondary rounded-pill" *ngIf="student.participations.length > 0">
-              {{ student.participations.length }} verseny
-            </span>
-            <span class="badge bg-info text-dark rounded-pill" *ngIf="student.languageExams?.length">
-              {{ student.languageExams?.length }} nyelvvizsga
-            </span>
-          </span>
+      <div class="new-student" data-test="new-student">
+        <div class="fw-semibold mb-2">
+          <i class="bi bi-person-plus"></i>
+          {{ results.length ? 'Nincs a listában? Vegye fel új tanulóként:' : 'Felvétel új tanulóként:' }}
         </div>
-        <div *ngIf="getMostRecentParticipation(student) as participation" class="small text-muted mt-1">
-          Utoljára: {{ participation.competitionName }} ({{ participation.competitionDate | date:'yyyy. MM. dd.' }})
-        </div>
-      </div>
-
-
-    </div>
-    <div class="dropdown-item text-muted small" *ngIf="searchResults.length === 1 && searchResults[0].isNew">
-      Írd be a diák nevét a keresőbe, hogy megtaláld, vagy hozz létre újat fent
-    </div>
-  </div>
-
-  <!-- Selected students -->
-  <div class="mt-2" *ngIf="selectedStudents.length > 0">
-    <div class="d-flex flex-wrap gap-2">
-      <div *ngFor="let student of selectedStudents" class="position-relative">
-        <span class="badge bg-primary d-flex align-items-center">
-          {{ chipLabel(student) }}
-          <button
-            *ngIf="!disabled"
-            type="button"
-            class="btn-close btn-close-white btn-sm ms-2"
-            (click)="onRemoveStudent(student)"
-            aria-label="Eltávolítás"
-          ></button>
-        </span>
-        <div *ngIf="student.isNew" class="position-absolute top-0 start-100 translate-middle">
-          <span class="badge bg-success rounded-pill">Új</span>
+        <div class="row g-2 align-items-end">
+          <div class="col-sm-5">
+            <label class="form-label small mb-1" [for]="inputId + '-last'">Vezetéknév</label>
+            <input [id]="inputId + '-last'" type="text" class="form-control" data-test="new-student-last-name"
+                   [(ngModel)]="newStudent.lastName" [ngModelOptions]="{ standalone: true }">
+          </div>
+          <div class="col-sm-5">
+            <label class="form-label small mb-1" [for]="inputId + '-first'">Keresztnév</label>
+            <input [id]="inputId + '-first'" type="text" class="form-control" data-test="new-student-first-name"
+                   [(ngModel)]="newStudent.firstName" [ngModelOptions]="{ standalone: true }">
+          </div>
+          <div class="col-sm-2">
+            <button type="button" class="btn btn-success w-100" data-test="new-student-add"
+                    [disabled]="!canAddNew" (click)="addNew()">
+              Felvétel
+            </button>
+          </div>
         </div>
       </div>
     </div>
-  </div>
-</div>
+  }
+}
