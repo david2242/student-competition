@@ -1,6 +1,6 @@
 <label [for]="id" class="form-label">{{ label }}</label>
 @if (displayMode === 'show') {
-<p class="form-control-plaintext" [id]="id">{{ formatHuDate(control.value) }}</p>
+<p class="form-control-plaintext" [id]="id">{{ control.value | huDate }}</p>
 } @else {
 <input type="text" class="form-control" [formControl]="control" mwlFlatpickr [placeholder]="placeholder"
     (input)="onDateInput($event)" [ngClass]="{

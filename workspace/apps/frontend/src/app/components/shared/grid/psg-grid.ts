@@ -35,13 +35,6 @@ export const PSG_DEFAULT_COL_DEF = {
   resizable: true,
 } satisfies ColDef;
 
-/** "2026-10-15" → "2026. 10. 15." (Hungarian date format); other values pass through. */
-export function formatHuDate(value: unknown): string {
-  if (value == null || value === '') return '';
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
-  return match ? `${match[1]}. ${match[2]}. ${match[3]}.` : String(value);
-}
-
 /** Hungarian texts for the grid's built-in UI (filter menu, empty and loading states). */
 export const PSG_GRID_LOCALE_TEXT: Record<string, string> = {
   noRowsToShow: 'Nincs megjeleníthető adat',

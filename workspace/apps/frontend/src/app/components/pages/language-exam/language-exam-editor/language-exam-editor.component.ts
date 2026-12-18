@@ -1,5 +1,5 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
-import { formatHuDate } from '@/app/components/shared/grid/psg-grid';
+import { HU_DATE_PLACEHOLDER, HU_FLATPICKR_DEFAULTS, HuDatePipe } from '@/app/components/shared/date/hu-date';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -15,23 +15,18 @@ import { Role } from '@/app/models/current-user';
 import { StudentSearchComponent } from '@/app/components/shared/student-search/student-search.component';
 import { StudentSearchResult } from '@/app/models/student.model';
 import { FlatpickrDirective, provideFlatpickrDefaults } from 'angularx-flatpickr';
-import { Hungarian } from 'flatpickr/dist/l10n/hu.js';
 import { dateValidatorsForRole, isInCurrentSchoolYear, parseLocalDate } from '../../competition/competition-editor/schoolYearValidator';
 
 @Component({
   selector: 'app-language-exam-editor',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, StudentSearchComponent, FlatpickrDirective],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, StudentSearchComponent, FlatpickrDirective, HuDatePipe],
   templateUrl: './language-exam-editor.component.html',
   styleUrl: './language-exam-editor.component.css',
-  providers: [provideFlatpickrDefaults({
-    altFormat: 'Y.m.d.',
-    allowInput: true,
-    locale: Hungarian
-  })]
+  providers: [provideFlatpickrDefaults(HU_FLATPICKR_DEFAULTS)]
 })
 export class LanguageExamEditorComponent implements OnInit {
-  protected readonly formatHuDate = formatHuDate;
+  protected readonly datePlaceholder = HU_DATE_PLACEHOLDER;
 
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);

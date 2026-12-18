@@ -1,6 +1,7 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { formatClass } from '@/app/models/school-class';
-import { formatHuDate, psgGridTheme, PSG_DEFAULT_COL_DEF, PSG_GRID_LOCALE_TEXT } from '@/app/components/shared/grid/psg-grid';
+import { psgGridTheme, PSG_DEFAULT_COL_DEF, PSG_GRID_LOCALE_TEXT } from '@/app/components/shared/grid/psg-grid';
+import { formatHuDate } from '@/app/components/shared/date/hu-date';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { LanguageExamService, LanguageExamSearchParams } from '@/app/services/language-exam.service';

@@ -1,11 +1,11 @@
 import { Component, DestroyRef, Input, forwardRef, inject } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { ControlValueAccessor, FormControl, FormsModule, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { StudentService } from '@/app/services/student.service';
 import { StudentSearchResult } from '@/app/models/student.model';
 import { formatClass } from '@/app/models/school-class';
+import { HuDatePipe } from '@/app/components/shared/date/hu-date';
 
 const MIN_TERM_LENGTH = 2;
 
@@ -17,7 +17,7 @@ const MIN_TERM_LENGTH = 2;
 @Component({
   selector: 'app-student-search',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, DatePipe],
+  imports: [ReactiveFormsModule, FormsModule, HuDatePipe],
   templateUrl: './student-search.component.html',
   styleUrls: ['./student-search.component.css'],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StudentSearchComponent), multi: true }],

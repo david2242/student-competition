@@ -66,7 +66,7 @@
               </div>
               @if (latestParticipation(result); as participation) {
                 <div class="small text-muted mt-1">
-                  Utoljára: {{ participation.competitionName }} ({{ participation.competitionDate | date:'yyyy. MM. dd.' }})
+                  Utoljára: {{ participation.competitionName }} ({{ participation.competitionDate | huDate }})
                 </div>
               }
             </button>
