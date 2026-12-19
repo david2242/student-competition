@@ -1,4 +1,9 @@
-/* You can add global styles to this file, and also import other style files */
+@import "styles/theme";
+@import "bootstrap/scss/bootstrap";
+
+/* ---------- Base behaviour ---------- */
+
+body { background-color: $psg-page-bg; }
 
 /* Prevent blue highlight on tap/click for all elements */
 * {
@@ -22,18 +27,191 @@ textarea,
   user-select: text !important;
 }
 
-/* Remove focus outline for all elements */
-:focus {
-  outline: none !important;
-  box-shadow: none !important;
+/* Keyboard users need to see where they are; mouse clicks do not show the ring. */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+:focus-visible {
+  outline: 3px solid rgba($psg-primary, .45);
+  outline-offset: 2px;
+}
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-check-input:focus-visible,
+.btn:focus-visible {
+  outline: none; // these show Bootstrap's focus ring instead
 }
 
-/* Specific fix for dropdown items */
+/* Dropdown items: no sticky highlight after click, keep it for keyboard focus */
 .dropdown-item:active,
-.dropdown-item:focus,
-.dropdown-item:focus-visible,
-.dropdown-item:focus-within {
-  background-color: transparent !important;
-  outline: none !important;
-  box-shadow: none !important;
+.dropdown-item:focus:not(:focus-visible) {
+  background-color: transparent;
+  color: inherit;
+}
+
+/* ---------- Controls ---------- */
+
+.btn:not(.btn-sm):not(.btn-link),
+.form-control:not(.form-control-sm):not(textarea),
+.form-select:not(.form-select-sm) {
+  min-height: 2.75rem; // 44px touch/click target
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+}
+.btn .bi { line-height: 1; }
+
+/* Read-only fields in "show" mode read as text, not as disabled inputs */
+.form-control[readonly],
+.form-select:disabled {
+  background-color: $input-disabled-bg;
+  border-color: transparent;
+  color: $psg-ink;
+  opacity: 1;
+}
+
+.invalid-feedback { font-size: .9375rem; }
+
+/* ---------- Layout helpers ---------- */
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.75rem 0 1.25rem;
+}
+.page-title {
+  font-size: 1.625rem;
+  margin: 0;
+}
+.page-subtitle {
+  color: $psg-muted;
+  margin: .25rem 0 0;
+}
+
+.surface {
+  background: #fff;
+  border: 1px solid $psg-line;
+  border-radius: $card-border-radius;
+  box-shadow: $box-shadow-sm;
+}
+
+/* ---------- Notifications (ngx-toastr) ---------- */
+
+#toast-container > div {
+  opacity: 1;
+  border-radius: .75rem;
+  box-shadow: $box-shadow;
+  font-size: 1rem;
+  padding: 14px 16px 14px 52px;
+  width: 360px;
+  background-position: 18px center;
+}
+#toast-container > div:hover { box-shadow: $box-shadow; }
+#toast-container > .toast-success { background-color: #15803d; }
+#toast-container > .toast-error { background-color: #b91c1c; }
+#toast-container > .toast-info { background-color: $psg-primary; }
+#toast-container > .toast-warning { background-color: #b45309; }
+
+/* ---------- Date picker (flatpickr) ---------- */
+
+.flatpickr-calendar {
+  font-family: inherit;
+  border-radius: .75rem;
+  box-shadow: $box-shadow;
+}
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover {
+  background: $psg-primary;
+  border-color: $psg-primary;
+}
+.flatpickr-day.today { border-color: $psg-primary; }
+
+/* ---------- Lists (ag-Grid) ---------- */
+
+$psg-own-row: #fff6dc;
+
+.psg-grid {
+  display: block;
+  box-shadow: $box-shadow-sm;
+  border-radius: 14px;
+
+  .ag-row { cursor: pointer; }
+
+  .ag-header-cell .ag-header-cell-filter-button { opacity: 0; transition: opacity .15s; }
+  .ag-header-cell:hover .ag-header-cell-filter-button,
+  .ag-header-cell:focus-within .ag-header-cell-filter-button,
+  .ag-header-cell-filter-button.ag-filter-active { opacity: 1; }
+  .ag-row.tinted { background-color: $psg-own-row; }
+  .ag-row.tinted.ag-row-hover::before,
+  .ag-row.tinted:hover { background-color: darken($psg-own-row, 4%); }
+}
+
+.grid-legend {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: .75rem 0 .5rem;
+  font-size: .9375rem;
+  color: $psg-muted;
+}
+.grid-legend-swatch {
+  width: 1rem;
+  height: 1rem;
+  border-radius: .25rem;
+  background: $psg-own-row;
+  border: 1px solid darken($psg-own-row, 15%);
+}
+
+/* ---------- Editors ---------- */
+
+.editor-page { padding-bottom: 2rem; max-width: 1080px; }
+
+.back-link {
+  padding: 0;
+  min-height: 0 !important;
+  margin-bottom: .25rem;
+  color: $psg-muted;
+  font-weight: 500;
+}
+.back-link:hover { color: $psg-primary; }
+
+.form-section {
+  @extend .surface;
+  padding: 1.5rem 1.5rem .75rem;
+  margin-bottom: 1.25rem;
+}
+.form-section-title {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  font-size: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+.form-section-title .step {
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 50%;
+  background: $psg-primary;
+  color: #fff;
+  font-size: .9375rem;
+}
+.form-section-help {
+  margin: -.75rem 0 1rem;
+  color: $psg-muted;
+}
+
+.editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: .75rem;
+  padding: 1rem 0;
 }

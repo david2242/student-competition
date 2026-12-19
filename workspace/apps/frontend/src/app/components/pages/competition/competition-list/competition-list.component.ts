@@ -28,6 +28,7 @@ import {
   getAvailableSchoolYears,
 } from '../competition-editor/schoolYearValidator';
 import { COMPETITION_COL_DEFS } from './competition-list.columns';
+import { psgGridTheme, PSG_DEFAULT_COL_DEF, PSG_GRID_LOCALE_TEXT } from '@/app/components/shared/grid/psg-grid';
 
 ModuleRegistry.registerModules([
   ClientSideRowModelModule,
@@ -92,12 +93,12 @@ export class CompetitionListComponent implements OnInit {
     type: 'fitGridWidth',
     defaultMinWidth: 10,
   };
-  defaultColDef: ColDef<Competition> | undefined = {
-    sortable: true,
-    unSortIcon: true,
-    filter: true,
-    resizable: true,
-    minWidth: 200,
+  readonly gridTheme = psgGridTheme;
+  readonly localeText = PSG_GRID_LOCALE_TEXT;
+
+  defaultColDef: ColDef<Competition> = {
+    ...PSG_DEFAULT_COL_DEF,
+    minWidth: 160,
   };
 
   onSearch(params: CompetitionSearchParams) {

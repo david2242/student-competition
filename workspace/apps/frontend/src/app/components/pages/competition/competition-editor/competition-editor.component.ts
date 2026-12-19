@@ -13,7 +13,7 @@ import { CompetitionService } from '@/app/services/competition.service';
 import { NotificationService } from '@/app/services/notification.service';
 import { AuthService } from '@/app/services/auth.service';
 import { Role } from '@/app/models/current-user';
-import { isInCurrentSchoolYear } from './schoolYearValidator';
+import { isInCurrentSchoolYear, parseLocalDate } from './schoolYearValidator';
 import { subjects } from './subjects';
 import { teachers } from './teachers';
 import { CompetitionFormService } from './services/competition-form.service';
@@ -92,7 +92,7 @@ export class CompetitionEditorComponent implements OnInit {
       if (!user || !competition) return false;
       if (user.role === Role.ADMIN) return true;
       if (user.role === Role.CONTRIBUTOR && competition.creatorId === user.id) {
-        return isInCurrentSchoolYear(new Date(competition.date));
+        return isInCurrentSchoolYear(parseLocalDate(competition.date));
       }
       return false;
     })

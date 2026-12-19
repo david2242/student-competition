@@ -1,228 +1,147 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, TemplateRef, ViewChild, ViewContainerRef } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { FormControl, ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { Component, DestroyRef, Input, forwardRef, inject } from '@angular/core';
+import { ControlValueAccessor, FormControl, FormsModule, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { StudentService } from '@/app/services/student.service';
-import { Student, StudentParticipation, StudentSearchResult } from '@/app/models/student.model';
-import { debounceTime, distinctUntilChanged, filter, map, Subject, switchMap, takeUntil, tap } from 'rxjs';
-import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.component';
+import { StudentSearchResult } from '@/app/models/student.model';
+import { formatClass } from '@/app/models/school-class';
+import { HuDatePipe } from '@/app/components/shared/date/hu-date';
 
+const MIN_TERM_LENGTH = 2;
+
+/**
+ * Picks exactly one student: an existing one from the search, or a new one by name.
+ * Bind it like an input: `formControlName="student"`. The value is the picked student, or null.
+ * The class is not asked for here: the form records the class for its own date.
+ */
 @Component({
   selector: 'app-student-search',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LoadingSpinnerComponent, DatePipe, FormsModule],
+  imports: [ReactiveFormsModule, FormsModule, HuDatePipe],
   templateUrl: './student-search.component.html',
-  styleUrls: ['./student-search.component.css']
+  styleUrls: ['./student-search.component.css'],
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StudentSearchComponent), multi: true }],
 })
-export class StudentSearchComponent implements OnInit, OnDestroy, OnChanges, AfterViewInit {
-  @Input() label = 'Diák keresése';
-  @Input() placeholder = 'Kezdj el gépelni a diák nevé...';
-  @Input() selectedStudents: StudentSearchResult[] = [];
-  @Input() disabled = false;
-  @Input() defaultClassYear: number = 9; // Default to 9th grade
-  @Input() defaultClassLetter: string = 'a'; // Default to 'a' class
-  @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>;
-  @ViewChild('newStudentTemplate', { static: true }) newStudentTemplate!: TemplateRef<any>;
-  @Output() studentSelected = new EventEmitter<StudentSearchResult>();
-  @Output() studentRemoved = new EventEmitter<StudentSearchResult>();
+export class StudentSearchComponent implements ControlValueAccessor {
+  @Input() placeholder = 'Kezdje el gépelni a tanuló nevét…';
+  @Input() inputId = 'studentSearch';
 
-  searchControl = new FormControl('');
-  searchResults: StudentSearchResult[] = [];
+  private studentService = inject(StudentService);
+
+  student: StudentSearchResult | null = null;
+  disabled = false;
+
+  readonly searchControl = new FormControl('', { nonNullable: true });
+  results: StudentSearchResult[] = [];
+  searched = false;
   isLoading = false;
-  isDropdownOpen = false;
-  private destroy$ = new Subject<void>();
+  /** The typed name, split for a new student; editable before adding. */
+  newStudent = { lastName: '', firstName: '' };
 
-  constructor(private studentService: StudentService) {
-    this.searchControl = new FormControl({ value: '', disabled: this.disabled });
-  }
+  private onChange: (value: StudentSearchResult | null) => void = () => undefined;
+  private onTouched: () => void = () => undefined;
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['disabled'] && this.searchControl) {
-      if (this.disabled) {
-        this.searchControl.disable();
-      } else {
-        this.searchControl.enable();
-      }
-    }
-  }
-
-  ngOnInit(): void {
-    this.setupSearch();
-  }
-
-  private setupSearch(): void {
+  constructor() {
     this.searchControl.valueChanges.pipe(
+      map(term => term.trim()),
       debounceTime(300),
       distinctUntilChanged(),
-      tap((term: string | null) => {
-        if (term && term.length >= 2) {
-          this.isLoading = true;
-          this.isDropdownOpen = true;
-        } else {
-          this.searchResults = [];
-          this.isDropdownOpen = false;
-        }
+      tap(term => {
+        this.newStudent = splitName(term);
+        this.searched = false;
+        this.results = [];
+        this.isLoading = term.length >= MIN_TERM_LENGTH;
       }),
-      filter((term: string | null): term is string => !!term && term.length >= 2),
-      switchMap(term => {
-        return this.studentService.searchStudents(term).pipe(
-          map(students => ({
-            searchTerm: term,
-            results: students.map(student => ({
-              ...student,
-              participations: student.participations || []
-            }))
-          }))
-        );
-      }),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: ({ searchTerm, results }) => {
-        // Always show the new student option at the top
-        const newStudentOption = {
-          id: undefined,
-          firstName: searchTerm?.split(' ')[0] || '',
-          lastName: searchTerm?.split(' ').slice(1).join(' ') || '',
-          classYear: this.defaultClassYear,
-          classLetter: this.defaultClassLetter,
-          participations: [],
-          isNew: true
-        } as unknown as StudentSearchResult;
-        
-        // Combine the new student option with search results
-        this.searchResults = [newStudentOption, ...(results || [])];
-        
-        this.isLoading = false;
-        this.isDropdownOpen = this.searchResults.length > 0;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.isDropdownOpen = false;
-        this.searchResults = [];
+      switchMap(term => term.length < MIN_TERM_LENGTH
+        ? of(null)
+        : this.studentService.searchStudents(term).pipe(catchError(() => of([])))),
+      takeUntilDestroyed(inject(DestroyRef)),
+    ).subscribe(results => {
+      this.isLoading = false;
+      if (results) {
+        this.results = results;
+        this.searched = true;
       }
     });
   }
 
-  onSelectStudent(student: StudentSearchResult): void {
-    if (!this.isStudentSelected(student)) {
-      // Create a new object to avoid reference issues
-      const selectedStudent = { ...student };
-      
-      // Set default values for new students
-      if (selectedStudent.isNew) {
-        selectedStudent.classYear = selectedStudent.classYear || this.defaultClassYear;
-        selectedStudent.classLetter = (selectedStudent.classLetter || this.defaultClassLetter).toLowerCase();
-        selectedStudent.name = `${selectedStudent.firstName} ${selectedStudent.lastName}`.trim();
-      }
-      
-      this.studentSelected.emit(selectedStudent);
-      this.searchControl.setValue('');
-      this.searchResults = [];
-      this.isDropdownOpen = false;
-    }
+  get canAddNew(): boolean {
+    return !!this.newStudent.lastName.trim() && !!this.newStudent.firstName.trim();
   }
 
-  onRemoveStudent(student: StudentSearchResult): void {
-    this.studentRemoved.emit(student);
+  pick(student: StudentSearchResult): void {
+    this.setStudent(student);
   }
 
-  isStudentSelected(student: StudentSearchResult): boolean {
-    // For new students, check by name and class since they don't have an ID yet
-    if (student.isNew) {
-      return this.selectedStudents.some(s => 
-        s.isNew && 
-        s.firstName?.toLowerCase() === student.firstName?.toLowerCase() && 
-        s.lastName?.toLowerCase() === student.lastName?.toLowerCase() &&
-        s.classYear === student.classYear &&
-        s.classLetter?.toLowerCase() === student.classLetter?.toLowerCase()
-      );
-    }
-    // For existing students, check by ID
-    return this.selectedStudents.some(s => s.id === student.id);
-  }
-
-  private dropdownElement: HTMLElement | null = null;
-
-  ngAfterViewInit(): void {
-    // Get reference to the dropdown element after view is initialized
-    this.dropdownElement = document.querySelector('.student-search-dropdown');
-    
-    // Handle clicks on the document to close dropdown when clicking outside
-    document.addEventListener('click', this.handleDocumentClick.bind(this));
-  }
-
-  private handleDocumentClick(event: MouseEvent): void {
-    // If click is inside the dropdown, don't close it
-    if (this.dropdownElement && this.dropdownElement.contains(event.target as Node)) {
+  addNew(): void {
+    if (!this.canAddNew) {
       return;
     }
-    
-    // If click is on the search input, keep dropdown open if there are results
-    const isSearchInput = (event.target as HTMLElement).closest('input[type="text"]') === this.searchInput?.nativeElement;
-    
-    if (isSearchInput && this.searchResults.length > 0) {
-      this.isDropdownOpen = true;
-      return;
-    }
-    
-    // Otherwise, close the dropdown
-    this.isDropdownOpen = false;
+    const lastName = this.newStudent.lastName.trim();
+    const firstName = this.newStudent.firstName.trim();
+    this.setStudent({
+      id: undefined,
+      lastName,
+      firstName,
+      fullName: `${lastName} ${firstName}`,
+      participations: [],
+      isNew: true,
+    } as StudentSearchResult);
   }
 
-  onFocus(): void {
-    if (this.searchResults.length > 0) {
-      this.isDropdownOpen = true;
-    }
+  change(): void {
+    this.setStudent(null);
   }
 
-  onInputClick(event: Event): void {
-    // Stop propagation to prevent document click handler from closing the dropdown
-    event.stopPropagation();
-    
-    // Toggle dropdown visibility when clicking the input
-    if (this.searchResults.length > 0) {
-      this.isDropdownOpen = true;
-    }
-  }
-  
-  onDropdownClick(event: Event): void {
-    // Prevent click from bubbling up to document
-    event.stopPropagation();
+  markTouched(): void {
+    this.onTouched();
   }
 
-  trackByStudentId(index: number, student: StudentSearchResult): string | number {
-    return student.id || index;
+  name(student: StudentSearchResult): string {
+    return `${student.lastName ?? ''} ${student.firstName ?? ''}`.trim();
   }
 
-  getMostRecentParticipation(student: StudentSearchResult): StudentParticipation | null {
-    if (!student.participations || student.participations.length === 0) {
-      return null;
-    }
-    
-    // Sort by competition date in descending order and get the most recent
-    return [...student.participations].sort((a, b) => 
-      new Date(b.competitionDate).getTime() - new Date(a.competitionDate).getTime()
-    )[0];
-  }
-  
-  getMostRecentCompetitionYear(student: StudentSearchResult): string | null {
-    const participation = this.getMostRecentParticipation(student);
-    return participation?.competitionDate ? new Date(participation.competitionDate).getFullYear().toString() : null;
-  }
-  
-  getStudentTooltip(student: StudentSearchResult): string {
-    if (!student.participations || student.participations.length === 0) {
-      return 'Nincs korábbi részvétel';
-    }
-    
-    const competitions = student.participations
-      .map(p => `${p.competitionName} (${new Date(p.competitionDate).getFullYear()})`)
-      .join('\n');
-      
-    return `Korábbi versenyek:\n${competitions}`;
+  /** "9. c (2026/27)" from the most recent recorded class, or '' if none is known. */
+  latestClass(student: StudentSearchResult): string {
+    return formatClass(student.currentClassYear, student.currentClassLetter, student.currentSchoolYear);
   }
 
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
+  latestParticipation(student: StudentSearchResult) {
+    return [...(student.participations ?? [])]
+      .sort((a, b) => new Date(b.competitionDate).getTime() - new Date(a.competitionDate).getTime())[0] ?? null;
   }
+
+  writeValue(student: StudentSearchResult | null): void {
+    this.student = student ?? null;
+  }
+
+  registerOnChange(fn: (value: StudentSearchResult | null) => void): void {
+    this.onChange = fn;
+  }
+
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
+
+  setDisabledState(isDisabled: boolean): void {
+    this.disabled = isDisabled;
+  }
+
+  private setStudent(student: StudentSearchResult | null): void {
+    this.student = student;
+    this.searchControl.setValue('');
+    this.results = [];
+    this.searched = false;
+    this.newStudent = { lastName: '', firstName: '' };
+    this.onChange(student);
+    if (student) {
+      this.onTouched();
+    }
+  }
+}
+
+/** Hungarian order: family name first, the rest is the given name. */
+function splitName(term: string): { lastName: string; firstName: string } {
+  const [lastName = '', ...firstNames] = term.split(/\s+/).filter(Boolean);
+  return { lastName, firstName: firstNames.join(' ') };
 }

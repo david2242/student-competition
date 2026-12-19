@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive } from "@angular/router";
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
+import { filter, map, startWith } from 'rxjs';
 import { AuthService } from "@/app/services/auth.service";
 import { RoleTranslatorService } from "@/app/services/role-translator.service";
 import { Role } from "@/app/models/current-user";
@@ -19,6 +20,14 @@ export class NavbarComponent {
 
   readonly $isLoggedIn = this.authService.$isLoggedIn;
   readonly $currentUser = this.authService.$currentUser;
+
+  /** On the login page the form is the call to action, so the header button is hidden there. */
+  readonly $isOnLoginPage = this.router.events.pipe(
+    filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+    map((event) => event.urlAfterRedirects),
+    startWith(this.router.url),
+    map((url) => url.split(/[?#]/)[0] === '/login')
+  );
 
   logout(): void {
     this.authService.logout().subscribe({

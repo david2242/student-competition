@@ -1,20 +1,11 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { AbstractControl, FormArray, FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Form, Level, Round, Competition } from '@/app/models/competition.model';
 import { CreateCompetitionData } from '@/app/services/competition.service';
 import { NewParticipant, ExistingParticipant } from '@/app/models/student.model';
-import { schoolYearValidator } from '../schoolYearValidator';
+import { dateValidatorsForRole } from '../schoolYearValidator';
 import { Role } from '@/app/models/current-user';
-
-function futureDateValidator(): ValidatorFn {
-  return (control: AbstractControl) => {
-    const selected = new Date(control.value);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return selected > today ? { futureDate: true } : null;
-  };
-}
 
 const ALL_ROUNDS: { value: Round, text: string }[] = [
   { value: Round.School,       text: 'Iskolai' },
@@ -216,20 +207,7 @@ export class CompetitionFormService {
 
     updateDateValidator(userRole: Role): void {
         const dateControl = this.date;
-        dateControl.clearValidators();
-
-        if (userRole === Role.ADMIN) {
-            dateControl.addValidators([
-                Validators.required
-            ]);
-        } else {
-            dateControl.addValidators([
-                Validators.required,
-                futureDateValidator(),
-                schoolYearValidator()
-            ]);
-        }
-
+        dateControl.setValidators(dateValidatorsForRole(userRole));
         dateControl.updateValueAndValidity();
     }
 

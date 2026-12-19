@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { LanguageExam } from '@/app/models/language-exam.model';
+import { StudentSearchResult } from '@/app/models/student.model';
 import { handleBackendResponse, ServerResponse } from '@/app/models/server-response';
 import { environment } from '@/environments/environment';
 
@@ -17,14 +18,56 @@ export interface LanguageExamSearchParams {
   schoolYear?: string;
 }
 
-export interface CreateLanguageExamData {
-  studentId: number;
+/** The student is either an existing one (studentId) or a new one created from the name. */
+export type LanguageExamStudentRef =
+  | { studentId: number }
+  | { firstName: string; lastName: string };
+
+export type CreateLanguageExamData = LanguageExamStudentRef & {
+  classYear: number;
+  classLetter: string;
   language: string;
   level: string;
   type: string;
   teacher: string;
   date: string;
   examBody: string;
+};
+
+export interface LanguageExamFormValue {
+  student: StudentSearchResult | null;
+  classYear: number | string | null;
+  classLetter: string | null;
+  language: string;
+  level: string;
+  type: string;
+  teacher: string;
+  date: string;
+  examBody: string;
+}
+
+/** Maps the editor's form value to the API payload. A student without an id is a new student. */
+export function buildLanguageExamPayload(value: LanguageExamFormValue): CreateLanguageExamData {
+  const student = value.student;
+  if (!student) {
+    throw new Error('A student must be selected');
+  }
+
+  const studentRef: LanguageExamStudentRef = student.id != null
+    ? { studentId: student.id }
+    : { firstName: (student.firstName ?? '').trim(), lastName: (student.lastName ?? '').trim() };
+
+  return {
+    ...studentRef,
+    classYear: Number(value.classYear),
+    classLetter: value.classLetter ?? '',
+    language: value.language,
+    level: value.level,
+    type: value.type,
+    teacher: value.teacher,
+    date: value.date,
+    examBody: value.examBody,
+  };
 }
 
 @Injectable({

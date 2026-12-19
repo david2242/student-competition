@@ -1,4 +1,48 @@
-<div class="">
-  <h1 class="pt-5 text-center">Üdvözöllek a Petőfi Sándor Gimnázium</h1>
-  <h2 class="text-center">tanulói verseny követő rendszerében</h2>
+<div class="container welcome">
+  <section class="welcome-hero">
+    <h1>Üdvözöljük a Petőfi Sándor Gimnázium</h1>
+    <p class="lead">tanulói verseny- és nyelvvizsga-nyilvántartásában</p>
+  </section>
+
+  @if (authService.$currentUser | async; as user) {
+    <h2 class="welcome-question">Mit szeretne tenni?</h2>
+    <div class="action-grid">
+      @if (user.role !== Role.VIEWER) {
+        <a class="action-card action-card--primary" routerLink="/competition-editor">
+          <span class="action-icon"><i class="bi bi-trophy"></i></span>
+          <span>
+            <span class="action-title">Új verseny rögzítése</span>
+            <span class="action-desc">Egy tanuló vagy csapat versenyeredménye</span>
+          </span>
+        </a>
+        <a class="action-card action-card--primary" routerLink="/language-exams/new">
+          <span class="action-icon"><i class="bi bi-translate"></i></span>
+          <span>
+            <span class="action-title">Új nyelvvizsga rögzítése</span>
+            <span class="action-desc">Egy tanuló nyelvvizsga-eredménye</span>
+          </span>
+        </a>
+      }
+      <a class="action-card" routerLink="/competition">
+        <span class="action-icon"><i class="bi bi-list-ul"></i></span>
+        <span>
+          <span class="action-title">Versenyek megtekintése</span>
+          <span class="action-desc">Keresés név, tantárgy vagy tanév szerint</span>
+        </span>
+      </a>
+      <a class="action-card" routerLink="/language-exams">
+        <span class="action-icon"><i class="bi bi-card-checklist"></i></span>
+        <span>
+          <span class="action-title">Nyelvvizsgák megtekintése</span>
+          <span class="action-desc">Keresés tanuló, nyelv vagy szint szerint</span>
+        </span>
+      </a>
+    </div>
+  } @else {
+    <div class="text-center">
+      <a class="btn btn-primary btn-lg" routerLink="/login">
+        <i class="bi bi-box-arrow-in-right"></i>Bejelentkezés
+      </a>
+    </div>
+  }
 </div>

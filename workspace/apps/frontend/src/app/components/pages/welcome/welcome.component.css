@@ -1,0 +1,61 @@
+.welcome { padding: 3rem 0 4rem; max-width: 960px; }
+
+.welcome-hero { text-align: center; margin-bottom: 2.5rem; }
+.welcome-hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: .5rem; }
+.welcome-hero .lead { color: #5b6575; font-size: 1.25rem; }
+
+.welcome-question { font-size: 1.25rem; margin-bottom: 1rem; }
+
+.action-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .action-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.action-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border: 2px solid #e3e7ee;
+  border-radius: 1rem;
+  background: #fff;
+  color: #1f2937;
+  text-decoration: none;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.action-card:hover,
+.action-card:focus-visible {
+  border-color: var(--bs-primary);
+  box-shadow: 0 6px 20px rgba(16, 24, 40, .08);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.action-card--primary {
+  background: var(--bs-primary);
+  border-color: var(--bs-primary);
+  color: #fff;
+}
+.action-card--primary:hover,
+.action-card--primary:focus-visible { color: #fff; filter: brightness(1.08); }
+.action-card--primary .action-desc { color: rgba(255, 255, 255, .85); }
+.action-card--primary .action-icon { background: rgba(255, 255, 255, .18); color: #fff; }
+
+.action-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: .75rem;
+  background: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary);
+  font-size: 1.5rem;
+}
+.action-title { display: block; font-weight: 700; font-size: 1.125rem; }
+.action-desc { display: block; color: #5b6575; font-size: .9375rem; }

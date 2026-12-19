@@ -13,9 +13,22 @@ export interface Student {
 export interface StudentSearchResult extends Student {
   id?: number;
   participations: StudentParticipation[];
+  languageExams?: StudentLanguageExam[];
   fullName: string;
-  currentClassYear: number;
-  currentClassLetter: string;
+  /** Most recent recorded class, from a competition participation or a language exam. */
+  currentClassYear?: number | null;
+  currentClassLetter?: string | null;
+  currentSchoolYear?: number | null;
+}
+
+export interface StudentLanguageExam {
+  id: number;
+  language: string;
+  level: string;
+  date: string;
+  classYear?: number | null;
+  classLetter?: string | null;
+  schoolYear: number;
 }
 
 export interface StudentParticipation {

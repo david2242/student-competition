@@ -8,6 +8,10 @@ export interface LanguageExam {
   studentId: number;
   studentFirstName: string;
   studentLastName: string;
+  /** The student's class at the time of the exam; missing only on exams recorded before this was tracked. */
+  classYear?: number | null;
+  classLetter?: string | null;
+  schoolYear: number;
   language: ExamLanguage;
   level: LanguageLevel;
   type: LanguageExamType;

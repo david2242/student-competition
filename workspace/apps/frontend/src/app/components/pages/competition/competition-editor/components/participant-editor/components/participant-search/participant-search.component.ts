@@ -1,4 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { formatClass } from '@/app/models/school-class';
+import { HuDatePipe } from '@/app/components/shared/date/hu-date';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { StudentSearchResult } from "@/app/components/pages/competition/competition-editor";
@@ -6,7 +8,7 @@ import { StudentSearchResult } from "@/app/components/pages/competition/competit
 @Component({
   selector: 'app-participant-search',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, HuDatePipe],
   template: `
     <div class="search-container mb-3">
       <label for="participantSearch" class="form-label">Keresés létező diákok között</label>
@@ -45,19 +47,28 @@ import { StudentSearchResult } from "@/app/components/pages/competition/competit
               >
                 <div class="d-flex justify-content-between align-items-center">
                   <div>
-                    <strong>{{ student.fullName }}</strong>
-                    <span class="ms-2 text-muted">
-                      {{ student.currentClassYear }}. {{ student.currentClassLetter }}
-                    </span>
+                    <strong>{{ student.lastName }} {{ student.firstName }}</strong>
+                    @if (currentClass(student); as schoolClass) {
+                      <span class="ms-2 text-muted">{{ schoolClass }}</span>
+                    }
                   </div>
-                  <span class="badge bg-primary rounded-pill">
-                    {{ student.participations.length }} verseny
+                  <span class="d-flex gap-1">
+                    @if (student.participations.length > 0 || !student.languageExams?.length) {
+                      <span class="badge bg-primary rounded-pill">
+                        {{ student.participations.length }} verseny
+                      </span>
+                    }
+                    @if (student.languageExams?.length) {
+                      <span class="badge bg-info text-dark rounded-pill">
+                        {{ student.languageExams?.length }} nyelvvizsga
+                      </span>
+                    }
                   </span>
                 </div>
                 @if (student.participations.length > 0) {
                   <div class="mt-1 small text-muted">
                     Utoljára: {{ student.participations[0].competitionName }}
-                    ({{ student.participations[0].competitionDate | date: 'yyyy. MM. dd.' }})
+                    ({{ student.participations[0].competitionDate | huDate }})
                   </div>
                 }
               </button>
@@ -95,6 +106,11 @@ export class ParticipantSearchComponent {
   onSelectStudent(student: StudentSearchResult): void {
     this.selectStudent.emit(student);
     this.searchQuery = '';
+  }
+
+  /** "9. a (2026/27)" from the most recent recorded class (competition or language exam). */
+  currentClass(student: StudentSearchResult): string {
+    return formatClass(student.currentClassYear, student.currentClassLetter, student.currentSchoolYear);
   }
 
   onAddNewClick(): void {

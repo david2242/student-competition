@@ -1,8 +1,11 @@
-<div class="container mt-4">
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Felhasználói adminisztráció</h2>
-    <button *ngIf="isAdmin" class="btn btn-primary" [routerLink]="['new']">
-      <i class="bi bi-plus-circle me-1"></i> Felhasználó hozzáadása
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Felhasználók</h1>
+      <p class="page-subtitle">Kik léphetnek be a rendszerbe, és mit tehetnek benne.</p>
+    </div>
+    <button *ngIf="isAdmin" class="btn btn-primary btn-lg" [routerLink]="['new']">
+      <i class="bi bi-plus-lg"></i> Felhasználó hozzáadása
     </button>
   </div>
 

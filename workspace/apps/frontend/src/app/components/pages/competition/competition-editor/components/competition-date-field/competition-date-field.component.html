@@ -1,9 +1,13 @@
 <label [for]="id" class="form-label">{{ label }}</label>
+@if (displayMode === 'show') {
+<p class="form-control-plaintext" [id]="id">{{ control.value | huDate }}</p>
+} @else {
 <input type="text" class="form-control" [formControl]="control" mwlFlatpickr [placeholder]="placeholder"
-    [readonly]="displayMode === 'show'" (input)="onDateInput($event)" [ngClass]="{
-    'is-invalid': displayMode === 'edit' && control.touched && control.errors,
-    'is-valid': displayMode === 'edit' && control.touched && !control.errors
+    (input)="onDateInput($event)" [ngClass]="{
+    'is-invalid': control.touched && control.errors,
+    'is-valid': control.touched && !control.errors
   }" [id]="id">
+}
 
 @if (displayMode === 'edit' && control.touched && control.errors) {
 @if (control.errors['required']) {
