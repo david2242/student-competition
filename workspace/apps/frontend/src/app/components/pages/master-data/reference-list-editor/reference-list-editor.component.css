@@ -1,0 +1,12 @@
+.add-input {
+  max-width: 28rem;
+  flex: 1 1 16rem;
+}
+
+.item-name {
+  font-size: 1.05rem;
+}
+
+.list-group-item .btn {
+  min-height: 44px;
+}

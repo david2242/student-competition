@@ -1,0 +1,29 @@
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Törzsadatok</h1>
+      <p class="page-subtitle">A versenyeknél és a nyelvvizsgáknál választható tantárgyak és tanárok.</p>
+    </div>
+  </div>
+
+  <ul class="nav nav-tabs" role="tablist">
+    @for (tab of tabs; track tab.kind) {
+      <li class="nav-item" role="presentation">
+        <button type="button" class="nav-link" role="tab" [class.active]="selected === tab.kind"
+          [attr.aria-selected]="selected === tab.kind" (click)="selected = tab.kind" [attr.data-test]="'tab-' + tab.kind">
+          {{ tab.title }}
+        </button>
+      </li>
+    }
+  </ul>
+
+  <div class="card border-top-0 rounded-top-0">
+    <div class="card-body">
+      @for (tab of tabs; track tab.kind) {
+        @if (selected === tab.kind) {
+          <app-reference-list-editor [kind]="tab.kind" [texts]="tab.texts" />
+        }
+      }
+    </div>
+  </div>
+</div>
