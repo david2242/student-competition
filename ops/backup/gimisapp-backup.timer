@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly gimisapp offsite backup
+
+[Timer]
+# Before the Storage Box's own daily snapshot at 05:00.
+OnCalendar=*-*-* 02:15
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
