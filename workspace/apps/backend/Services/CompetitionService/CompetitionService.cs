@@ -7,6 +7,7 @@ using Workspace.Backend.Data;
 using Workspace.Backend.Dtos.Competition;
 using Workspace.Backend.Models;
 using Workspace.Backend.Services;
+using Workspace.Backend.Services.ReferenceListService;
 using Workspace.Backend.Utils;
 
 namespace Workspace.Backend.Services.CompetitionService;
@@ -17,6 +18,8 @@ public class CompetitionService : ICompetitionService
   private readonly DataContext _context;
   private readonly UserManager<IdentityUser> _userManager;
   private readonly IHttpContextAccessor _httpContextAccessor;
+  private readonly IReferenceListService<Subject> _subjects;
+  private readonly IReferenceListService<Teacher> _teachers;
   
   private async Task<Student> FindOrCreateStudentAsync(ParticipantDto participantDto)
   {
@@ -56,12 +59,16 @@ public class CompetitionService : ICompetitionService
     IMapper mapper,
     DataContext context,
     UserManager<IdentityUser> userManager,
-    IHttpContextAccessor httpContextAccessor)
+    IHttpContextAccessor httpContextAccessor,
+    IReferenceListService<Subject> subjects,
+    IReferenceListService<Teacher> teachers)
   {
     _mapper = mapper;
     _context = context;
     _userManager = userManager;
     _httpContextAccessor = httpContextAccessor;
+    _subjects = subjects;
+    _teachers = teachers;
   }
 
   private string? GetCurrentUserId()
@@ -119,6 +126,8 @@ public class CompetitionService : ICompetitionService
     return query
       .Include(c => c.CompetitionParticipants)
         .ThenInclude(cp => cp.Student)
+      .Include(c => c.Subjects)
+      .Include(c => c.Teachers)
       .Include(c => c.Creator);
   }
 
@@ -158,11 +167,17 @@ public class CompetitionService : ICompetitionService
     if (!isAdmin && !SchoolYearHelper.IsCurrentSchoolYear(newCompetition.Date))
       throw new UnauthorizedAccessException("Csak az aktuális tanévbe rögzíthet versenyt");
 
+    // Outside the try: a validation error must reach the client as 400, not be wrapped into a 500.
+    var subjects = await _subjects.ResolveForSaveAsync(newCompetition.SubjectIds, alreadyOnRecord: []);
+    var teachers = await _teachers.ResolveForSaveAsync(newCompetition.TeacherIds, alreadyOnRecord: []);
+
     using var transaction = await _context.Database.BeginTransactionAsync();
     try
     {
       // Create and save the competition
       var competition = _mapper.Map<Competition>(newCompetition);
+      competition.Subjects = subjects;
+      competition.Teachers = teachers;
       competition.Created = DateTime.UtcNow;
       competition.UpdatedAt = DateTime.UtcNow;
       competition.CreatorId = currentUserId;
@@ -232,6 +247,8 @@ public class CompetitionService : ICompetitionService
     
     var competition = await _context.Competitions
       .Include(c => c.CompetitionParticipants)
+      .Include(c => c.Subjects)
+      .Include(c => c.Teachers)
       .FirstOrDefaultAsync(x => x.Id == id) ?? throw new KeyNotFoundException($"Competition with ID {id} not found");
 
     // Check permissions
@@ -247,11 +264,20 @@ public class CompetitionService : ICompetitionService
     if (!isAdmin && !SchoolYearHelper.IsCurrentSchoolYear(updatedCompetition.Date))
       throw new UnauthorizedAccessException("A verseny dátuma csak az aktuális tanévbe eshet");
 
+    // An archived subject or teacher already on the competition may stay; outside the try, see AddCompetition.
+    var subjects = await _subjects.ResolveForSaveAsync(updatedCompetition.SubjectIds, competition.Subjects.Select(s => s.Id));
+    var teachers = await _teachers.ResolveForSaveAsync(updatedCompetition.TeacherIds, competition.Teachers.Select(t => t.Id));
+
     using var transaction = await _context.Database.BeginTransactionAsync();
     try
     {
       _mapper.Map(updatedCompetition, competition);
       competition.UpdatedAt = DateTime.UtcNow;
+
+      competition.Subjects.Clear();
+      foreach (var subject in subjects) competition.Subjects.Add(subject);
+      competition.Teachers.Clear();
+      foreach (var teacher in teachers) competition.Teachers.Add(teacher);
 
       // Update participants
       _context.CompetitionParticipants.RemoveRange(competition.CompetitionParticipants);
@@ -341,26 +367,15 @@ public class CompetitionService : ICompetitionService
     if (request.IsOktv == true)
       query = query.Where(c => c.Round.StartsWith("OKTV"));
 
+    if (request.SubjectId.HasValue)
+      query = query.Where(c => c.Subjects.Any(s => s.Id == request.SubjectId.Value));
+
+    if (request.TeacherId.HasValue)
+      query = query.Where(c => c.Teachers.Any(t => t.Id == request.TeacherId.Value));
+
     var competitions = await query
       .OrderByDescending(c => c.Date)
       .ToListAsync();
-
-    // In-memory filters for array columns
-    if (!string.IsNullOrWhiteSpace(request.Subject))
-    {
-      var lower = request.Subject.ToLower();
-      competitions = competitions
-        .Where(c => c.Subject.Any(s => s.ToLower().Contains(lower)))
-        .ToList();
-    }
-
-    if (!string.IsNullOrWhiteSpace(request.Teacher))
-    {
-      var lower = request.Teacher.ToLower();
-      competitions = competitions
-        .Where(c => c.Teacher.Any(t => t.ToLower().Contains(lower)))
-        .ToList();
-    }
 
     return competitions
       .Select(c => _mapper.Map<GetCompetitionResponseDto>(c))

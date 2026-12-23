@@ -3,9 +3,11 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
+using Workspace.Backend.Models;
 using Workspace.Backend.Services.AuthService;
 using Workspace.Backend.Services.CompetitionService;
 using Workspace.Backend.Services.LanguageExamService;
+using Workspace.Backend.Services.ReferenceListService;
 using Workspace.Backend.Services.StudentService;
 using Workspace.Backend.Services.UserService;
 
@@ -33,6 +35,8 @@ public static class DependencyInjectionExtensions
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IStudentService, StudentService>();
+        services.AddScoped<IReferenceListService<Subject>, SubjectListService>();
+        services.AddScoped<IReferenceListService<Teacher>, TeacherListService>();
 
         services.AddControllers()
             .AddJsonOptions(options =>

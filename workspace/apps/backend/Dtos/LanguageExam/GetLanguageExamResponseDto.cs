@@ -1,3 +1,5 @@
+using Workspace.Backend.Dtos.Reference;
+
 namespace Workspace.Backend.Dtos.LanguageExam;
 
 public class GetLanguageExamResponseDto
@@ -12,7 +14,7 @@ public class GetLanguageExamResponseDto
   public string Language { get; set; } = string.Empty;
   public string Level { get; set; } = string.Empty;
   public string Type { get; set; } = string.Empty;
-  public string Teacher { get; set; } = string.Empty;
+  public ReferenceItemDto Teacher { get; set; } = new();
   public DateOnly Date { get; set; }
   public string ExamBody { get; set; } = string.Empty;
   public string? CreatorId { get; set; }
