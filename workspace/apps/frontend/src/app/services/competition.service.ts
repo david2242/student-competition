@@ -9,8 +9,8 @@ import { Observable, of, throwError } from 'rxjs';
 
 export interface CompetitionSearchParams {
   name?: string;
-  subject?: string;
-  teacher?: string;
+  subjectId?: number;
+  teacherId?: number;
   level?: string;
   round?: string;
   dateFrom?: string;
@@ -22,8 +22,10 @@ export interface CompetitionSearchParams {
 }
 
 // Type for creating a new competition
-export interface CreateCompetitionData extends Omit<Competition, 'id' | 'created' | 'creatorId' | 'participants'> {
+export interface CreateCompetitionData extends Omit<Competition, 'id' | 'created' | 'creatorId' | 'participants' | 'subjects' | 'teachers'> {
   participants: Array<ExistingParticipant | NewParticipant>;
+  subjectIds: number[];
+  teacherIds: number[];
 }
 
 
@@ -65,7 +67,7 @@ export class CompetitionService {
     ).pipe(handleBackendResponse())
   }
 
-  updateCompetition(id: number, competitionData: any) {
+  updateCompetition(id: number, competitionData: CreateCompetitionData) {
     if (!id) {
       return throwError(() => new Error('Competition ID is required'));
     }

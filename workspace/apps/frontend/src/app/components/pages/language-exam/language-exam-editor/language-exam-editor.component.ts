@@ -10,6 +10,8 @@ import { LanguageExamService, buildLanguageExamPayload } from '@/app/services/la
 import { CLASS_LETTERS, CLASS_YEARS, formatClass } from '@/app/models/school-class';
 import { LanguageExam, EXAM_LANGUAGES, EXAM_LEVELS, EXAM_TYPES, EXAM_BODIES } from '@/app/models/language-exam.model';
 import { NotificationService } from '@/app/services/notification.service';
+import { ReferenceListService } from '@/app/services/reference-list.service';
+import { ReferenceItem, pickerOptions } from '@/app/models/reference-item.model';
 import { AuthService } from '@/app/services/auth.service';
 import { Role } from '@/app/models/current-user';
 import { StudentSearchComponent } from '@/app/components/shared/student-search/student-search.component';
@@ -35,6 +37,7 @@ export class LanguageExamEditorComponent implements OnInit {
   private service = inject(LanguageExamService);
   private notification = inject(NotificationService);
   private authService = inject(AuthService);
+  private referenceLists = inject(ReferenceListService);
 
   id: number | null = null;
   $displayMode = new BehaviorSubject<'show' | 'edit'>('show');
@@ -60,10 +63,17 @@ export class LanguageExamEditorComponent implements OnInit {
     language:  ['', Validators.required],
     level:     ['', Validators.required],
     type:      ['', Validators.required],
-    teacher:   ['', Validators.required],
+    teacherId: [null as number | null, Validators.required],
     date:      ['', Validators.required],
     examBody:  ['', Validators.required],
   });
+
+  private activeTeachers$ = new BehaviorSubject<ReferenceItem[]>([]);
+
+  /** Active teachers, plus the archived one this exam already had: it may stay. */
+  teacherOptions$ = combineLatest([this.activeTeachers$, this.exam$]).pipe(
+    map(([active, exam]) => pickerOptions(active, exam ? [exam.teacher] : []))
+  );
 
   isModifiable$ = combineLatest([this.authService.$currentUser, this.exam$]).pipe(
     map(([user, exam]) => {
@@ -80,6 +90,10 @@ export class LanguageExamEditorComponent implements OnInit {
   ngOnInit(): void {
     this.id = this.resolveId();
     this.subscribeToCurrentUser();
+    this.referenceLists.getAll('teachers').subscribe({
+      next: items => this.activeTeachers$.next(items),
+      error: () => this.notification.error('Nem sikerült betölteni a tanárok listáját!'),
+    });
     this.prefillClassFromStudent();
 
     if (this.id) {
@@ -153,11 +167,16 @@ export class LanguageExamEditorComponent implements OnInit {
       language:    exam.language,
       level:       exam.level,
       type:        exam.type,
-      teacher:     exam.teacher,
+      teacherId:   exam.teacher.id,
       date:        exam.date,
       examBody:    exam.examBody,
     });
     this.form.disable();
+  }
+
+  /** The exam as loaded; null for a new one. */
+  get exam(): LanguageExam | null {
+    return this.exam$.getValue();
   }
 
   /** Read-only label, e.g. "Bodri László – 9. c (2025/26)". */
@@ -209,7 +228,8 @@ export class LanguageExamEditorComponent implements OnInit {
       },
       error: (err) => {
         console.error(err);
-        this.notification.error('Hiba történt a mentés során.');
+        const reason = err instanceof Error && err.message ? ` ${err.message}` : '';
+        this.notification.error(`Hiba történt a mentés során.${reason}`);
         this.isLoading = false;
       }
     });

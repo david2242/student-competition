@@ -8,7 +8,7 @@ describe('buildLanguageExamPayload', () => {
     language: 'Francia',
     level: 'B2',
     type: 'Írásbeli',
-    teacher: 'Leszkovszki Anna',
+    teacherId: 7,
     date: '2026-10-15',
     examBody: 'ORIGÓ',
   };
@@ -30,6 +30,13 @@ describe('buildLanguageExamPayload', () => {
 
     expect(payload).toEqual(expect.objectContaining({ firstName: 'László', lastName: 'Bodri' }));
     expect(payload).not.toHaveProperty('studentId');
+  });
+
+  it('sends the teacher as an id of the teacher list, converting select text to a number', () => {
+    const student = { id: 1, participations: [], fullName: '' } as unknown as StudentSearchResult;
+
+    expect(buildLanguageExamPayload({ ...base, student }).teacherId).toBe(7);
+    expect(buildLanguageExamPayload({ ...base, student, teacherId: '3' as unknown as number }).teacherId).toBe(3);
   });
 
   it('converts a class year coming from a select as text to a number', () => {

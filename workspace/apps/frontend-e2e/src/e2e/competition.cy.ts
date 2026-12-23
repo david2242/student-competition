@@ -24,9 +24,9 @@ describe('Verseny rögzítése (tanárként)', () => {
     cy.contains('app-participant-list', `Elek${suffix}`).should('be.visible');
 
     cy.get('#location').type('Budapest');
-    cy.contains('app-competition-list-field', 'Tantárgy / Téma').find('input').first().type('Matematika');
+    cy.contains('app-competition-list-field', 'Tantárgy / Téma').find('select').first().select('Matematika'); // from the seeded subject list
     cy.contains('button', 'Tanár hozzáadása').click();
-    cy.contains('app-competition-list-field', 'Felkészítő tanár').find('input').first().type('Kovács Éva');
+    cy.contains('app-competition-list-field', 'Felkészítő tanár').find('select').first().select('Leszkovszki Anna');
     cy.get('#date').type(localToday());
     cy.get('#date').blur();
     cy.contains('h2', 'A verseny').click(); // click outside to close the date picker, as a user would

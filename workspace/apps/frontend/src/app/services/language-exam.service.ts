@@ -11,7 +11,7 @@ export interface LanguageExamSearchParams {
   language?: string;
   level?: string;
   type?: string;
-  teacher?: string;
+  teacherId?: number;
   examBody?: string;
   dateFrom?: string;
   dateTo?: string;
@@ -29,7 +29,7 @@ export type CreateLanguageExamData = LanguageExamStudentRef & {
   language: string;
   level: string;
   type: string;
-  teacher: string;
+  teacherId: number;
   date: string;
   examBody: string;
 };
@@ -41,7 +41,7 @@ export interface LanguageExamFormValue {
   language: string;
   level: string;
   type: string;
-  teacher: string;
+  teacherId: number | null;
   date: string;
   examBody: string;
 }
@@ -64,7 +64,7 @@ export function buildLanguageExamPayload(value: LanguageExamFormValue): CreateLa
     language: value.language,
     level: value.level,
     type: value.type,
-    teacher: value.teacher,
+    teacherId: Number(value.teacherId),
     date: value.date,
     examBody: value.examBody,
   };

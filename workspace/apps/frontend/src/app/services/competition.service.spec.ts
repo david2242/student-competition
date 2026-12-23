@@ -13,8 +13,8 @@ describe('CompetitionService', () => {
     participants: [{ name: 'Test Student', class: 'Test Class' }, { name: 'Test Student 2', class: 'Test Class 2' }],
     name: 'Test Competition',
     location: 'Test Location',
-    subject: [],
-    teacher: [],
+    subjects: [],
+    teachers: [],
     date: '',
     level: Level.Local,
     round: Round.State,
@@ -82,7 +82,7 @@ describe('CompetitionService', () => {
 
 
   it('should update the competition', (done) => {
-    service.updateCompetition(1, stubCompetition).subscribe((data) => {
+    service.updateCompetition(1, { ...stubCompetition, subjectIds: [1], teacherIds: [] } as never).subscribe((data) => {
       expect(data).toEqual(stubGetAllResponse.data);
       done();
     });

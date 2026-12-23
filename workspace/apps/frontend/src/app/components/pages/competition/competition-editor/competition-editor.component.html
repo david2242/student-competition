@@ -40,9 +40,13 @@
         </div>
         <div class="col-sm-12 col-md-6 mb-3">
           <app-competition-list-field [label]="'Tantárgy / Téma'" [formArray]="formService.subject"
-            [displayMode]="($displayMode | async) || 'show'" [options]="subjects" [addButtonLabel]="'Tantárgy hozzáadása'"
-            [errorMessage]="'Kérem töltse ki a tantárgyat vagy a tematikát'" (add)="formService.addSubject('')"
+            [displayMode]="($displayMode | async) || 'show'" [inputType]="'select'"
+            [options]="(subjectOptions$ | async) ?? []" [addButtonLabel]="'Tantárgy hozzáadása'"
+            [errorMessage]="'Kérem válassza ki a tantárgyat vagy a tematikát'" (add)="formService.addSubject()"
             (remove)="formService.removeSubject($event)"></app-competition-list-field>
+          @if (($displayMode | async) === 'edit') {
+            <div class="form-text" data-test="subject-missing-help">Ha hiányzik a listából, az admin felveheti a Törzsadatok oldalon.</div>
+          }
         </div>
 
         <div class="col-sm-12 col-md-6 mb-3">
@@ -65,10 +69,14 @@
         </div>
         <div class="col-sm-12 col-md-6 mb-3">
           <app-competition-list-field [label]="'Felkészítő tanár'" [formArray]="formService.teacher"
-            [displayMode]="($displayMode | async) || 'show'" [options]="teachers" [addButtonLabel]="'Tanár hozzáadása'"
-            [errorMessage]="'Kérem adja meg a felkészítő tanár nevét'" [canDeleteFirst]="true"
-            [emptyMessage]="'Nincs megadva felkészítő tanár'" (add)="formService.addTeacher('')"
+            [displayMode]="($displayMode | async) || 'show'" [inputType]="'select'"
+            [options]="(teacherOptions$ | async) ?? []" [addButtonLabel]="'Tanár hozzáadása'"
+            [errorMessage]="'Kérem válassza ki a felkészítő tanárt, vagy törölje a sort'" [canDeleteFirst]="true"
+            [emptyMessage]="'Nincs megadva felkészítő tanár'" (add)="formService.addTeacher()"
             (remove)="formService.removeTeacher($event)"></app-competition-list-field>
+          @if (($displayMode | async) === 'edit') {
+            <div class="form-text" data-test="teacher-missing-help">Ha hiányzik a listából, az admin felveheti a Törzsadatok oldalon.</div>
+          }
         </div>
       </div>
     </section>
