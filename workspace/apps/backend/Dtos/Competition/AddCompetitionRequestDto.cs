@@ -15,11 +15,13 @@ public class AddCompetitionRequestDto
   [Required(ErrorMessage = "Location is required")]
   public string Location { get; set; }
   
-  [Required(ErrorMessage = "At least one subject is required")]
-  public ICollection<string> Subject { get; set; }
+  /// <summary>Ids from the subject list; at least one.</summary>
+  [Required(ErrorMessage = "Legalább egy tantárgy megadása kötelező")]
+  [MinLength(1, ErrorMessage = "Legalább egy tantárgy megadása kötelező")]
+  public ICollection<int> SubjectIds { get; set; }
   
-  [Required(ErrorMessage = "At least one teacher is required")]
-  public ICollection<string> Teacher { get; set; }
+  /// <summary>Ids from the teacher list; may be empty.</summary>
+  public ICollection<int> TeacherIds { get; set; }
   
   [Required(ErrorMessage = "Date is required")]
   public DateOnly Date { get; set; }
@@ -47,8 +49,8 @@ public class AddCompetitionRequestDto
     Name = string.Empty;
     Participants = new List<ParticipantDto>();
     Location = string.Empty;
-    Subject = new List<string>();
-    Teacher = new List<string>();
+    SubjectIds = new List<int>();
+    TeacherIds = new List<int>();
     Date = new DateOnly();
     Level = Workspace.Backend.Models.Level.Local;
     Round = Workspace.Backend.Models.Round.School;

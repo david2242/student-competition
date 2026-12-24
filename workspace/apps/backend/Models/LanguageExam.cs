@@ -19,7 +19,8 @@ public class LanguageExam
   public string Language { get; set; } = string.Empty;
   public string Level { get; set; } = string.Empty;
   public string Type { get; set; } = string.Empty;
-  public string Teacher { get; set; } = string.Empty;
+  public int TeacherId { get; set; }
+  public Teacher Teacher { get; set; } = null!;
   public DateOnly Date { get; set; }
   public string ExamBody { get; set; } = string.Empty;
   public DateTime CreatedAt { get; set; }

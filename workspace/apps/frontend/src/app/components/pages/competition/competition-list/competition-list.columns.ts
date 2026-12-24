@@ -11,7 +11,7 @@ function formatParticipants(data: { data: Competition }): string {
 }
 
 function formatTeacher(data: { data: Competition }): string {
-  return data.data.teacher[0] ?? '';
+  return data.data.teachers[0]?.name ?? '';
 }
 
 export const COMPETITION_COL_DEFS: ColDef[] = [

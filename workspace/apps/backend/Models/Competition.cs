@@ -8,8 +8,8 @@ public class Competition
   public string Name { get; set; }
   public ICollection<CompetitionParticipant> CompetitionParticipants { get; set; }
   public string Location { get; set; }
-  public string[] Subject { get; set; }
-  public string[] Teacher { get; set; }
+  public ICollection<Subject> Subjects { get; set; }
+  public ICollection<Teacher> Teachers { get; set; }
   public DateOnly Date { get; set; }
   public DateTime Created { get; set; }
   public DateTime? UpdatedAt { get; set; }
@@ -27,8 +27,8 @@ public class Competition
     CompetitionParticipants = new List<CompetitionParticipant>();
     Forms = Array.Empty<string>();
     Location = string.Empty;
-    Subject = Array.Empty<string>();
-    Teacher = Array.Empty<string>();
+    Subjects = new List<Subject>();
+    Teachers = new List<Teacher>();
     Date = new DateOnly(DateTime.UtcNow.Year, 1, 1);
     Level = Workspace.Backend.Models.Level.Local;
     Round = Workspace.Backend.Models.Round.School;

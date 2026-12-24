@@ -1,3 +1,5 @@
+import { ReferenceItem } from '@/app/models/reference-item.model';
+
 export type LanguageLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 export type LanguageExamType = 'Komplex' | 'Írásbeli' | 'Szóbeli';
 export type ExamBody = 'ECL' | 'ORIGÓ' | 'TELC' | 'BME' | 'Egyéb';
@@ -15,7 +17,8 @@ export interface LanguageExam {
   language: ExamLanguage;
   level: LanguageLevel;
   type: LanguageExamType;
-  teacher: string;
+  /** An entry of the admin-managed teacher list; may be archived on old exams. */
+  teacher: ReferenceItem;
   date: string;
   examBody: ExamBody;
   creatorId?: string;

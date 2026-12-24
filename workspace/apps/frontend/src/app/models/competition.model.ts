@@ -1,4 +1,5 @@
 import { Student } from "@/app/models/student.model";
+import { ReferenceItem } from "@/app/models/reference-item.model";
 
 export interface Result {
   position: number | null;
@@ -13,8 +14,9 @@ export interface Competition {
   creatorId?: string;
   name: string;
   location: string;
-  subject: string[];
-  teacher: string[];
+  /** At least one; entries of the admin-managed subject list (archived ones may stay on old records). */
+  subjects: ReferenceItem[];
+  teachers: ReferenceItem[];
   date: string;
   level: Level | null;
   round: Round | null;

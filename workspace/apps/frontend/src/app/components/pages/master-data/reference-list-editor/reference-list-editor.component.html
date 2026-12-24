@@ -1,0 +1,77 @@
+<form class="add-form" (ngSubmit)="add()">
+  <label class="form-label" [for]="kind + '-new'">Új {{ texts.singular }} felvétele</label>
+  <div class="d-flex gap-2 flex-wrap">
+    <input [id]="kind + '-new'" name="newName" type="text" class="form-control add-input"
+      [class.is-invalid]="addError" [(ngModel)]="newName" [placeholder]="texts.addPlaceholder" maxlength="200"
+      data-test="reference-new-name">
+    <button type="submit" class="btn btn-primary" data-test="reference-add">
+      <i class="bi bi-plus-lg"></i> Hozzáadás
+    </button>
+  </div>
+  @if (addError) {
+    <div class="invalid-feedback d-block" data-test="reference-add-error">{{ addError }}</div>
+  }
+</form>
+
+@if (isLoading && items.length === 0) {
+  <p class="text-muted">Betöltés…</p>
+} @else {
+  <h2 class="h5 mt-4">Választható ({{ active.length }})</h2>
+  <p class="form-text">Ezek közül lehet választani a versenyeknél és a nyelvvizsgáknál.</p>
+
+  <ul class="list-group" data-test="reference-active-list">
+    @for (item of active; track item.id) {
+      <li class="list-group-item" data-test="reference-item">
+        @if (editingId === item.id) {
+          <form class="d-flex gap-2 flex-wrap align-items-start" (ngSubmit)="saveRename(item)">
+            <div class="flex-grow-1">
+              <label class="visually-hidden" [for]="kind + '-edit-' + item.id">Új név</label>
+              <input [id]="kind + '-edit-' + item.id" name="editName" type="text" class="form-control"
+                [class.is-invalid]="editError" [(ngModel)]="editName" maxlength="200" data-test="reference-edit-name">
+              <div class="form-text">Az új név minden korábbi bejegyzésen is megjelenik.</div>
+              @if (editError) {
+                <div class="invalid-feedback d-block" data-test="reference-edit-error">{{ editError }}</div>
+              }
+            </div>
+            <button type="submit" class="btn btn-primary" data-test="reference-save">Mentés</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="cancelRename()">Mégse</button>
+          </form>
+        } @else {
+          <div class="d-flex gap-2 flex-wrap align-items-center">
+            <span class="flex-grow-1 item-name">{{ item.name }}</span>
+            <button type="button" class="btn btn-outline-primary" (click)="startRename(item)" data-test="reference-rename">
+              <i class="bi bi-pencil"></i> Átnevezés
+            </button>
+            <button type="button" class="btn btn-outline-secondary" (click)="archive(item)" data-test="reference-archive">
+              <i class="bi bi-archive"></i> Archiválás
+            </button>
+          </div>
+        }
+      </li>
+    } @empty {
+      <li class="list-group-item text-muted">Még nincs választható {{ texts.singular }}.</li>
+    }
+  </ul>
+
+  <div class="form-check form-switch mt-4">
+    <input class="form-check-input" type="checkbox" role="switch" [id]="kind + '-show-archived'"
+      [(ngModel)]="showArchived" data-test="reference-show-archived">
+    <label class="form-check-label" [for]="kind + '-show-archived'">Archiváltak mutatása ({{ archived.length }})</label>
+  </div>
+
+  @if (showArchived) {
+    <p class="form-text">A korábbi bejegyzéseken megmaradnak, de újhoz nem választhatók.</p>
+    <ul class="list-group" data-test="reference-archived-list">
+      @for (item of archived; track item.id) {
+        <li class="list-group-item d-flex gap-2 flex-wrap align-items-center">
+          <span class="flex-grow-1 item-name text-muted">{{ item.name }}</span>
+          <button type="button" class="btn btn-outline-primary" (click)="restore(item)" data-test="reference-restore">
+            <i class="bi bi-arrow-counterclockwise"></i> Visszaállítás
+          </button>
+        </li>
+      } @empty {
+        <li class="list-group-item text-muted">Nincs archivált {{ texts.singular }}.</li>
+      }
+    </ul>
+  }
+}

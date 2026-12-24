@@ -35,8 +35,9 @@ public abstract class LanguageExamWriteRequestDto : IValidatableObject
   [Required(ErrorMessage = "Típus megadása kötelező")]
   public string Type { get; set; } = string.Empty;
 
-  [Required(ErrorMessage = "Tanár megadása kötelező")]
-  public string Teacher { get; set; } = string.Empty;
+  /// <summary>Id from the teacher list.</summary>
+  [Range(1, int.MaxValue, ErrorMessage = "Tanár megadása kötelező")]
+  public int TeacherId { get; set; }
 
   [Required(ErrorMessage = "Dátum megadása kötelező")]
   public DateOnly Date { get; set; }

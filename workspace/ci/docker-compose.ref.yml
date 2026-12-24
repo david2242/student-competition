@@ -10,6 +10,10 @@ services:
     volumes:
       - postgres-ref-data:/var/lib/postgresql/data
     restart: unless-stopped
+    logging:
+      driver: journald
+      options:
+        tag: "gimisapp-ref/postgres-ref"
 
   backend-ref:
     image: ghcr.io/david2242/student-competition:ref
@@ -29,6 +33,10 @@ services:
     ports:
       - "8081:8080"
     restart: unless-stopped
+    logging:
+      driver: journald
+      options:
+        tag: "gimisapp-ref/backend-ref"
 
 networks:
   ref_network:

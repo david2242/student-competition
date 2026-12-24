@@ -71,7 +71,7 @@ export class LanguageExamListComponent implements OnInit {
     { field: 'level', headerName: 'Szint', width: 100 },
     { field: 'type', headerName: 'Típus', flex: 1 },
     { field: 'examBody', headerName: 'Vizsgaszervező', flex: 1, minWidth: 160 },
-    { field: 'teacher', headerName: 'Tanár', flex: 1.5, minWidth: 160 },
+    { field: 'teacher', headerName: 'Tanár', flex: 1.5, minWidth: 160, valueGetter: (p) => p.data.teacher?.name ?? '' },
     {
       field: 'date',
       headerName: 'Dátum',

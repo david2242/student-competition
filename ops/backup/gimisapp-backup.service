@@ -1,0 +1,10 @@
+[Unit]
+Description=Offsite backup of gimisapp prod data and n8n (Kopia to Storage Box)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/gimisapp-backup.sh
+Nice=10
+IOSchedulingClass=idle

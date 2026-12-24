@@ -135,14 +135,19 @@
 
       <!-- Teacher -->
       <div class="col-sm-12 col-md-6">
-        <label for="teacher" class="form-label">Felkészítő tanár</label>
+        <label for="teacherId" class="form-label">Felkészítő tanár</label>
         @if (($displayMode | async) === 'edit') {
-          <input type="text" id="teacher" class="form-control" formControlName="teacher"
-            placeholder="Tanár neve..."
-            [class.is-invalid]="form.get('teacher')?.touched && form.get('teacher')?.invalid">
-          <div class="invalid-feedback">Kérem adja meg a felkészítő tanár nevét!</div>
+          <select id="teacherId" class="form-select" formControlName="teacherId" data-test="teacher-select"
+            [class.is-invalid]="form.get('teacherId')?.touched && form.get('teacherId')?.invalid">
+            <option [ngValue]="null" disabled>Válasszon tanárt!</option>
+            @for (teacher of (teacherOptions$ | async) ?? []; track teacher.id) {
+              <option [ngValue]="teacher.id">{{ teacher.name }}</option>
+            }
+          </select>
+          <div class="invalid-feedback">Kérem válassza ki a felkészítő tanárt!</div>
+          <div class="form-text">Ha hiányzik a listából, az admin felveheti a Törzsadatok oldalon.</div>
         } @else {
-          <p class="form-control-plaintext">{{ form.get('teacher')?.value }}</p>
+          <p class="form-control-plaintext" data-test="teacher-name">{{ exam?.teacher?.name }}</p>
         }
       </div>
 

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Workspace.Backend.Data;
 using Workspace.Backend.Dtos.LanguageExam;
 using Workspace.Backend.Models;
+using Workspace.Backend.Services.ReferenceListService;
 using Workspace.Backend.Utils;
 
 namespace Workspace.Backend.Services.LanguageExamService;
@@ -13,17 +14,23 @@ public class LanguageExamService : ILanguageExamService
   private readonly IMapper _mapper;
   private readonly DataContext _context;
   private readonly UserManager<IdentityUser> _userManager;
+  private readonly IReferenceListService<Teacher> _teachers;
 
-  public LanguageExamService(IMapper mapper, DataContext context, UserManager<IdentityUser> userManager)
+  public LanguageExamService(
+    IMapper mapper,
+    DataContext context,
+    UserManager<IdentityUser> userManager,
+    IReferenceListService<Teacher> teachers)
   {
     _mapper = mapper;
     _context = context;
     _userManager = userManager;
+    _teachers = teachers;
   }
 
   private static IQueryable<LanguageExam> WithIncludes(IQueryable<LanguageExam> query)
   {
-    return query.Include(e => e.Student).Include(e => e.Creator);
+    return query.Include(e => e.Student).Include(e => e.Teacher).Include(e => e.Creator);
   }
 
   private async Task<bool> IsAdminAsync(string userId)
@@ -65,11 +72,8 @@ public class LanguageExamService : ILanguageExamService
     if (!string.IsNullOrWhiteSpace(request.Type))
       query = query.Where(e => e.Type == request.Type);
 
-    if (!string.IsNullOrWhiteSpace(request.Teacher))
-    {
-      var lower = request.Teacher.ToLower();
-      query = query.Where(e => e.Teacher.ToLower().Contains(lower));
-    }
+    if (request.TeacherId.HasValue)
+      query = query.Where(e => e.TeacherId == request.TeacherId.Value);
 
     if (!string.IsNullOrWhiteSpace(request.ExamBody))
       query = query.Where(e => e.ExamBody == request.ExamBody);
@@ -106,13 +110,19 @@ public class LanguageExamService : ILanguageExamService
   /// </summary>
   private async Task ApplyAsync(LanguageExam exam, LanguageExamWriteRequestDto dto)
   {
+    // An archived teacher already on the exam may stay (TeacherId is 0 for a new exam).
+    var teachers = await _teachers.ResolveForSaveAsync(
+      new[] { dto.TeacherId },
+      alreadyOnRecord: exam.TeacherId == 0 ? [] : new[] { exam.TeacherId });
+
     exam.Student     = await ResolveStudentAsync(dto);
+    exam.Teacher     = teachers.Single();
     exam.ClassYear   = dto.ClassYear;
     exam.ClassLetter = dto.ClassLetter.Trim().ToLowerInvariant();
     exam.Language    = dto.Language;
     exam.Level       = dto.Level;
     exam.Type        = dto.Type;
-    exam.Teacher     = dto.Teacher;
+
     exam.Date        = dto.Date;
     exam.ExamBody    = dto.ExamBody;
     exam.UpdatedAt   = DateTime.UtcNow;

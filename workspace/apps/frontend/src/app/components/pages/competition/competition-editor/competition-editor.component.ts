@@ -14,8 +14,8 @@ import { NotificationService } from '@/app/services/notification.service';
 import { AuthService } from '@/app/services/auth.service';
 import { Role } from '@/app/models/current-user';
 import { isInCurrentSchoolYear, parseLocalDate } from './schoolYearValidator';
-import { subjects } from './subjects';
-import { teachers } from './teachers';
+import { ReferenceListService } from '@/app/services/reference-list.service';
+import { ReferenceItem, pickerOptions } from '@/app/models/reference-item.model';
 import { CompetitionFormService } from './services/competition-form.service';
 import { ParticipantService } from './services/participant.service';
 import { ParticipantEditorComponent } from './components/participant-editor/participant-editor.component';
@@ -57,6 +57,7 @@ export class CompetitionEditorComponent implements OnInit {
   private authService = inject(AuthService);
   private participantService = inject(ParticipantService);
   private location = inject(Location);
+  private referenceLists = inject(ReferenceListService);
   formService = inject(CompetitionFormService);
 
   id: number | null = null;
@@ -67,8 +68,17 @@ export class CompetitionEditorComponent implements OnInit {
   protected readonly Level = Level;
   protected readonly Role = Role;
 
-  subjects = subjects;
-  teachers = teachers;
+  private activeSubjects$ = new BehaviorSubject<ReferenceItem[]>([]);
+  private activeTeachers$ = new BehaviorSubject<ReferenceItem[]>([]);
+
+  /** Active subjects, plus the archived ones this competition already had: those may stay. */
+  subjectOptions$ = combineLatest([this.activeSubjects$, this.competition$]).pipe(
+    map(([active, competition]) => toSelectOptions(pickerOptions(active, competition?.subjects ?? [])))
+  );
+
+  teacherOptions$ = combineLatest([this.activeTeachers$, this.competition$]).pipe(
+    map(([active, competition]) => toSelectOptions(pickerOptions(active, competition?.teachers ?? [])))
+  );
 
   readonly levelOptions = [
     { value: Level.Local,     text: 'Helyi' },
@@ -100,9 +110,16 @@ export class CompetitionEditorComponent implements OnInit {
 
   ngOnInit(): void {
     this.id = this.resolveIdFromRoute();
+    this.loadReferenceLists();
     this.loadCompetition();
     this.subscribeToDisplayMode();
     this.subscribeToCurrentUser();
+  }
+
+  private loadReferenceLists(): void {
+    const onError = () => this.notification.error('Nem sikerült betölteni a tantárgyakat és a tanárokat!');
+    this.referenceLists.getAll('subjects').subscribe({ next: items => this.activeSubjects$.next(items), error: onError });
+    this.referenceLists.getAll('teachers').subscribe({ next: items => this.activeTeachers$.next(items), error: onError });
   }
 
   private resolveIdFromRoute(): number | null {
@@ -224,7 +241,8 @@ export class CompetitionEditorComponent implements OnInit {
 
   private onSaveError(error: unknown): void {
     console.error('Error:', error);
-    this.notification.error('Hiba történt a mentés során.');
+    const reason = error instanceof Error && error.message ? ` ${error.message}` : '';
+    this.notification.error(`Hiba történt a mentés során.${reason}`);
     this.isLoading = false;
   }
 
@@ -257,4 +275,8 @@ export class CompetitionEditorComponent implements OnInit {
         });
     }
   }
+}
+
+function toSelectOptions(items: ReferenceItem[]): { value: number; text: string }[] {
+  return items.map(item => ({ value: item.id, text: item.name }));
 }

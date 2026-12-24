@@ -10,6 +10,10 @@ services:
     volumes:
       - postgres-prod-data:/var/lib/postgresql/data
     restart: unless-stopped
+    logging:
+      driver: journald
+      options:
+        tag: "gimisapp-prod/postgres-prod"
 
   backend-prod:
     image: ghcr.io/david2242/student-competition:prod
@@ -29,6 +33,10 @@ services:
     ports:
       - "8080:8080"
     restart: unless-stopped
+    logging:
+      driver: journald
+      options:
+        tag: "gimisapp-prod/backend-prod"
 
 networks:
   prod_network:

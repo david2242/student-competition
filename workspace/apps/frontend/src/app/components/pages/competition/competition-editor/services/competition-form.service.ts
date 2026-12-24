@@ -32,8 +32,10 @@ export interface CompetitionForm extends FormGroup {
     controls: {
         name: FormControl<string>;
         location: FormControl<string>;
-        subject: FormArray<FormControl<string>>;
-        teacher: FormArray<FormControl<string>>;
+        /** Ids from the subject list; at least one. */
+        subject: FormArray<FormControl<number | null>>;
+        /** Ids from the teacher list; may be empty, but an added row must be filled. */
+        teacher: FormArray<FormControl<number | null>>;
         date: FormControl<string>;
         level: FormControl<Level | null>;
         round: FormControl<Round | null>;
@@ -55,10 +57,10 @@ export class CompetitionFormService {
     public readonly competitionForm: CompetitionForm = new FormGroup({
         name: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
         location: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
-        subject: new FormArray<FormControl<string>>([
-            new FormControl<string>('', { nonNullable: true, validators: [Validators.required] })
+        subject: new FormArray<FormControl<number | null>>([
+            new FormControl<number | null>(null, { validators: [Validators.required] })
         ], [Validators.required]),
-        teacher: new FormArray<FormControl<string>>([]),
+        teacher: new FormArray<FormControl<number | null>>([]),
         date: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
         level: new FormControl<Level | null>(null, { nonNullable: false, validators: [Validators.required] }),
         round: new FormControl<Round | null>(null, { nonNullable: false, validators: [Validators.required] }),
@@ -105,16 +107,16 @@ export class CompetitionFormService {
     get nextRound() { return this.result.controls.nextRound; }
     get other() { return this.competitionForm.controls.other; }
 
-    addSubject(subject = ''): void {
-        this.subject.push(new FormControl<string>(subject, { nonNullable: true, validators: [Validators.required] }));
+    addSubject(subjectId: number | null = null): void {
+        this.subject.push(new FormControl<number | null>(subjectId, { validators: [Validators.required] }));
     }
 
     removeSubject(i: number) {
         this.subject.removeAt(i);
     }
 
-    addTeacher(teacher = ''): void {
-        this.teacher.push(new FormControl<string>(teacher, { nonNullable: true }));
+    addTeacher(teacherId: number | null = null): void {
+        this.teacher.push(new FormControl<number | null>(teacherId, { validators: [Validators.required] }));
     }
 
     removeTeacher(i: number) {
@@ -196,10 +198,10 @@ export class CompetitionFormService {
         this.nextRound.setValue(competition.result.nextRound);
 
         this.subject.clear();
-        competition.subject.forEach(s => this.addSubject(s));
+        competition.subjects.forEach(s => this.addSubject(s.id));
 
         this.teacher.clear();
-        competition.teacher.forEach(t => this.addTeacher(t));
+        competition.teachers.forEach(t => this.addTeacher(t.id));
 
         this.forms.clear();
         competition.forms.forEach(f => this.addForm(f));
@@ -215,8 +217,8 @@ export class CompetitionFormService {
         return {
             name: this.name.value,
             location: this.location.value,
-            subject: this.subject.value as string[],
-            teacher: this.teacher.value as string[],
+            subjectIds: this.subject.value as number[],
+            teacherIds: this.teacher.value as number[],
             date: this.date.value,
             level: this.level.value as Level,
             round: this.round.value!,

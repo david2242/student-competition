@@ -13,7 +13,10 @@
       </div>
       <div class="col-12 col-md-4">
         <label class="form-label">Tanár</label>
-        <input type="text" class="form-control" [(ngModel)]="filters.teacher" placeholder="Elég egy részlet is">
+        <select class="form-select" [(ngModel)]="filters.teacherId" data-test="filter-teacherId">
+          <option [ngValue]="undefined">Összes</option>
+          <option *ngFor="let item of teachers" [ngValue]="item.id">{{ item.name }}</option>
+        </select>
       </div>
       <div class="col-12 col-md-4">
         <label class="form-label">Nyelv</label>
