@@ -5,6 +5,10 @@ After=network-online.target docker.service
 
 [Service]
 Type=oneshot
+# systemd sets no HOME for a system service without User=; Kopia reads its repository
+# config (and saved password) from $HOME/.config/kopia, written there by
+# `kopia repository create` in the root shell.
+Environment=HOME=/root
 ExecStart=/usr/local/sbin/gimisapp-backup.sh
 Nice=10
 IOSchedulingClass=idle
