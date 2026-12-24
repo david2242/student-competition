@@ -89,11 +89,6 @@ namespace Workspace.Backend.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_LanguageExams_TeacherId",
-                table: "LanguageExams",
-                column: "TeacherId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_CompetitionSubjects_SubjectsId",
                 table: "CompetitionSubjects",
                 column: "SubjectsId");
@@ -171,7 +166,8 @@ namespace Workspace.Backend.Migrations
                     ('Tóth Gabriella', FALSE),
                     ('Vámosiné Biber Mária', FALSE);");
 
-            // One name, one entry: case and surrounding spaces do not make a new one (the service checks it too).
+            // One name, one entry: case and extra spaces do not make a new one (the service checks it too).
+            // Old names are normalized like ReferenceItemRules.NormalizeName: spaces collapsed, then trimmed.
             migrationBuilder.Sql(@"CREATE UNIQUE INDEX ""IX_Subjects_Name_Lower"" ON ""Subjects"" (lower(""Name""));");
             migrationBuilder.Sql(@"CREATE UNIQUE INDEX ""IX_Teachers_Name_Lower"" ON ""Teachers"" (lower(""Name""));");
 
@@ -179,17 +175,17 @@ namespace Workspace.Backend.Migrations
             // entries, so every record still points at something and nothing fails.
             migrationBuilder.Sql(@"
                 INSERT INTO ""Subjects"" (""Name"", ""IsArchived"")
-                SELECT DISTINCT ON (lower(btrim(s))) btrim(s), TRUE
+                SELECT DISTINCT ON (lower(btrim(regexp_replace(s, '\s+', ' ', 'g')))) btrim(regexp_replace(s, '\s+', ' ', 'g')), TRUE
                 FROM ""Competitions"", unnest(""Subject"") AS s
-                WHERE btrim(s) <> ''
-                  AND NOT EXISTS (SELECT 1 FROM ""Subjects"" x WHERE lower(x.""Name"") = lower(btrim(s)));
+                WHERE btrim(regexp_replace(s, '\s+', ' ', 'g')) <> ''
+                  AND NOT EXISTS (SELECT 1 FROM ""Subjects"" x WHERE lower(x.""Name"") = lower(btrim(regexp_replace(s, '\s+', ' ', 'g'))));
 
                 INSERT INTO ""Teachers"" (""Name"", ""IsArchived"")
                 SELECT DISTINCT ON (lower(n)) n, TRUE
                 FROM (
-                    SELECT btrim(t) AS n FROM ""Competitions"", unnest(""Teacher"") AS t
+                    SELECT btrim(regexp_replace(t, '\s+', ' ', 'g')) AS n FROM ""Competitions"", unnest(""Teacher"") AS t
                     UNION ALL
-                    SELECT btrim(""Teacher"") FROM ""LanguageExams""
+                    SELECT btrim(regexp_replace(""Teacher"", '\s+', ' ', 'g')) FROM ""LanguageExams""
                 ) names
                 WHERE n <> ''
                   AND NOT EXISTS (SELECT 1 FROM ""Teachers"" x WHERE lower(x.""Name"") = lower(n));
@@ -197,12 +193,12 @@ namespace Workspace.Backend.Migrations
                 INSERT INTO ""CompetitionSubjects"" (""CompetitionsId"", ""SubjectsId"")
                 SELECT DISTINCT c.""Id"", x.""Id""
                 FROM ""Competitions"" c, unnest(c.""Subject"") AS s
-                JOIN ""Subjects"" x ON lower(x.""Name"") = lower(btrim(s));
+                JOIN ""Subjects"" x ON lower(x.""Name"") = lower(btrim(regexp_replace(s, '\s+', ' ', 'g')));
 
                 INSERT INTO ""CompetitionTeachers"" (""CompetitionsId"", ""TeachersId"")
                 SELECT DISTINCT c.""Id"", x.""Id""
                 FROM ""Competitions"" c, unnest(c.""Teacher"") AS t
-                JOIN ""Teachers"" x ON lower(x.""Name"") = lower(btrim(t));
+                JOIN ""Teachers"" x ON lower(x.""Name"") = lower(btrim(regexp_replace(t, '\s+', ' ', 'g')));
             ");
 
             // A language exam without a teacher name gets a placeholder (archived), as the column is required.
@@ -214,7 +210,7 @@ namespace Workspace.Backend.Migrations
 
             migrationBuilder.Sql(@"
                 UPDATE ""LanguageExams"" e SET ""TeacherId"" = x.""Id""
-                FROM ""Teachers"" x WHERE lower(x.""Name"") = lower(btrim(e.""Teacher""));
+                FROM ""Teachers"" x WHERE lower(x.""Name"") = lower(btrim(regexp_replace(e.""Teacher"", '\s+', ' ', 'g')));
 
                 INSERT INTO ""Teachers"" (""Name"", ""IsArchived"")
                 SELECT 'Ismeretlen tanár', TRUE
@@ -233,6 +229,11 @@ namespace Workspace.Backend.Migrations
                 oldClrType: typeof(int),
                 oldType: "integer",
                 oldNullable: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_LanguageExams_TeacherId",
+                table: "LanguageExams",
+                column: "TeacherId");
 
             migrationBuilder.AddForeignKey(
                 name: "FK_LanguageExams_Teachers_TeacherId",
