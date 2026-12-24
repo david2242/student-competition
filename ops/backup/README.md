@@ -43,12 +43,33 @@ into git.
    ```
 
    The second command asks for the sub-account's password once. Accept the host key only
-   after comparing its fingerprint with the one Hetzner publishes for the Storage Box.
+   after comparing its fingerprint with the list below.
 
-3. **Host key and remote path.** Kopia needs a known_hosts file and a path:
+   Hetzner publishes the Storage Box host keys under "SSH host keys" at
+   https://docs.hetzner.com/storage/storage-box/general (checked 2026-12-24):
+
+   ```
+   SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM (ED25519)
+   SHA256:EMlfI8GsRIfpVkoW1H2u0zYVpFGKkIMKHFZIRkf2ioI (RSA)
+   SHA256:oDHZqKXnoMtgvPBjjC57pcuFez28roaEuFcfwyg8O5c (ECDSA)
+   ```
+
+3. **Host key and remote path.** Kopia needs a known_hosts file of its own and a path:
 
    ```bash
    ssh-keyscan -p 23 <sub-account>.your-storagebox.de > /root/.ssh/storagebox_known_hosts
+   ssh-keygen -lf /root/.ssh/storagebox_known_hosts
+   ```
+
+   `ssh-keyscan` only fetches the keys, it checks nothing: every line `ssh-keygen -lf` prints
+   must be in the list in step 2. Stop if one is not.
+
+   Keep all key types in the file, not just ED25519. Kopia's SSH client (Go) asks for a host
+   key type in its own order, unlike OpenSSH, which asks for one it already knows. When the
+   host is in the file but not with the type it got, it fails with
+   `knownhosts: key mismatch`.
+
+   ```bash
    echo pwd | sftp -P 23 -i /root/.ssh/gimisapp_backup \
      -o UserKnownHostsFile=/root/.ssh/storagebox_known_hosts \
      <sub-account>@<sub-account>.your-storagebox.de
@@ -74,9 +95,15 @@ into git.
 5. **Gatus settings** in `/etc/gimisapp-backup.env` (mode 600):
 
    ```bash
-   GATUS_URL=https://status.home.arpa/api/v1/endpoints/backup_gimisapp/external
+   GATUS_URL=http://status.home.arpa/api/v1/endpoints/backup_gimisapp/external
    GATUS_TOKEN=<token from the homelab monitoring .env>
    ```
+
+   `http`, not `https`: Caddy serves `status.home.arpa` over plain HTTP only. The script
+   reports with `curl ... || true`, so a wrong URL does not fail the backup; Gatus just gets
+   nothing and raises a false alarm after 26 hours. Check that LXC 101 resolves the name
+   (`getent hosts status.home.arpa`); the Proxmox host itself does not use AdGuard and
+   does not.
 
 6. **Script and timer:**
 
@@ -89,6 +116,10 @@ into git.
    journalctl -u gimisapp-backup.service -n 50
    kopia snapshot list
    ```
+
+   LXC 101 was installed on 2026-12-24 from the unit before it had `Environment=HOME=/root`;
+   the drop-in `/etc/systemd/system/gimisapp-backup.service.d/home.conf` sets it there. It
+   can go once the unit above is installed again.
 
 ## Restore drill
 
