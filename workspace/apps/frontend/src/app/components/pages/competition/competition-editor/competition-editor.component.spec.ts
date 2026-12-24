@@ -12,6 +12,13 @@ import { ParticipantService } from "./services/participant.service";
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { CompetitionFormService } from "./services/competition-form.service";
 import { getCurrentSchoolYear } from "./schoolYearValidator";
+import { ReferenceListService } from "@/app/services/reference-list.service";
+import { ReferenceItem } from "@/app/models/reference-item.model";
+
+const math: ReferenceItem = { id: 1, name: 'Matematika', isArchived: false };
+const physics: ReferenceItem = { id: 2, name: 'Fizika', isArchived: false };
+const oldSubject: ReferenceItem = { id: 9, name: 'Ásványtan', isArchived: true };
+const teacher: ReferenceItem = { id: 1, name: 'Tóth Gabriella', isArchived: false };
 
 describe('CompetitionEditorComponent', () => {
   let component: CompetitionEditorComponent;
@@ -22,6 +29,7 @@ describe('CompetitionEditorComponent', () => {
   let participantService: any;
   let authService: any;
   let currentUserSubject: BehaviorSubject<any>;
+  let referenceLists: { getAll: jest.Mock };
 
   beforeEach(async () => {
     competitionService = {
@@ -32,8 +40,8 @@ describe('CompetitionEditorComponent', () => {
         date: '2024.01.01',
         level: Level.Local,
         round: Round.School,
-        subject: ['Math'],
-        teacher: ['Teacher'],
+        subjects: [math],
+        teachers: [teacher],
         forms: [Form.Written],
         result: { position: 1, specialPrize: false, compliment: false, nextRound: false },
         other: 'Notes',
@@ -65,6 +73,10 @@ describe('CompetitionEditorComponent', () => {
       $currentUser: currentUserSubject.asObservable()
     };
 
+    referenceLists = {
+      getAll: jest.fn((kind: string) => of(kind === 'subjects' ? [physics, math] : [teacher])),
+    };
+
     await TestBed.configureTestingModule({
       imports: [CompetitionEditorComponent, NoopAnimationsModule],
       providers: [
@@ -73,6 +85,7 @@ describe('CompetitionEditorComponent', () => {
         { provide: Router, useValue: router },
         { provide: AuthService, useValue: authService },
         { provide: ActivatedRoute, useValue: mockActivatedRoute(null) },
+        { provide: ReferenceListService, useValue: referenceLists },
       ]
     }).overrideComponent(CompetitionEditorComponent, {
       set: {
@@ -147,18 +160,18 @@ describe('CompetitionEditorComponent', () => {
   describe('Form Array Manipulation', () => {
     it('should add and remove subjects', () => {
       const initialCount = component.formService.subject.length;
-      component.formService.addSubject('New Subject');
+      component.formService.addSubject(2);
       expect(component.formService.subject.length).toBe(initialCount + 1);
-      expect(component.formService.subject.at(initialCount).value).toBe('New Subject');
+      expect(component.formService.subject.at(initialCount).value).toBe(2);
 
       component.formService.removeSubject(initialCount);
       expect(component.formService.subject.length).toBe(initialCount);
     });
 
     it('should add and remove teachers', () => {
-      component.formService.addTeacher('New Teacher');
+      component.formService.addTeacher(1);
       expect(component.formService.teacher.length).toBe(1);
-      expect(component.formService.teacher.at(0).value).toBe('New Teacher');
+      expect(component.formService.teacher.at(0).value).toBe(1);
 
       component.formService.removeTeacher(0);
       expect(component.formService.teacher.length).toBe(0);
@@ -234,6 +247,49 @@ describe('CompetitionEditorComponent', () => {
 
   });
 
+  describe('Subject and teacher lists', () => {
+    const optionsOf = (stream: typeof component.subjectOptions$) => {
+      let result: { value: number; text: string }[] = [];
+      stream.pipe(take(1)).subscribe(o => result = o);
+      return result;
+    };
+
+    it('offers the active entries in Hungarian order for a new competition', () => {
+      expect(referenceLists.getAll).toHaveBeenCalledWith('subjects');
+      expect(optionsOf(component.subjectOptions$).map(o => o.text)).toEqual(['Fizika', 'Matematika']);
+    });
+
+    it('keeps an archived subject the competition already had among the options', () => {
+      (component as any).competition$.next({ subjects: [oldSubject, math], teachers: [] });
+
+      expect(optionsOf(component.subjectOptions$)).toEqual([
+        { value: 9, text: 'Ásványtan' },
+        { value: 2, text: 'Fizika' },
+        { value: 1, text: 'Matematika' },
+      ]);
+    });
+
+    it('fills the form with ids and sends them as subjectIds and teacherIds', () => {
+      component.formService.fillForm({
+        name: 'X', location: 'Y', date: '2026.01.01', level: Level.Local, round: Round.School,
+        subjects: [oldSubject, math], teachers: [teacher], forms: [Form.Written],
+        result: { position: null, specialPrize: false, compliment: false, nextRound: false },
+        other: '', participants: [],
+      });
+
+      const payload = component.formService.buildCompetitionData([]);
+
+      expect(payload.subjectIds).toEqual([9, 1]);
+      expect(payload.teacherIds).toEqual([1]);
+    });
+
+    it('does not accept an added but unselected teacher row', () => {
+      component.formService.addTeacher();
+
+      expect(component.formService.teacher.at(0).valid).toBe(false);
+    });
+  });
+
   describe('Form Restoration', () => {
     it('should restore form to original values when showMode is called', () => {
       const originalCompetition = {
@@ -242,8 +298,8 @@ describe('CompetitionEditorComponent', () => {
         date: '2024.01.01',
         level: Level.Local,
         round: Round.School,
-        subject: ['Math'],
-        teacher: ['Teacher'],
+        subjects: [math],
+        teachers: [teacher],
         forms: [Form.Written],
         result: { position: 1, specialPrize: false, compliment: false, nextRound: false },
         other: 'Notes'
@@ -318,7 +374,7 @@ describe('CompetitionEditorComponent', () => {
       component.formService.date.setValue('2026.01.01');
       component.formService.level.setValue(Level.State);
       component.formService.round.setValue(Round.State);
-      component.formService.subject.at(0).setValue('Math');
+      component.formService.subject.at(0).setValue(1);
       component.formService.forms.at(0).setValue(Form.Written);
     });
 

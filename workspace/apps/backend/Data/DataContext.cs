@@ -14,6 +14,8 @@ namespace Workspace.Backend.Data
     public DbSet<Student> Students => Set<Student>();
     public DbSet<CompetitionParticipant> CompetitionParticipants => Set<CompetitionParticipant>();
     public DbSet<LanguageExam> LanguageExams => Set<LanguageExam>();
+    public DbSet<Subject> Subjects => Set<Subject>();
+    public DbSet<Teacher> Teachers => Set<Teacher>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -69,10 +71,29 @@ namespace Workspace.Backend.Data
           .HasForeignKey(e => e.CreatorId)
           .OnDelete(DeleteBehavior.Restrict);
 
+        entity.HasOne(e => e.Teacher)
+          .WithMany(t => t.LanguageExams)
+          .HasForeignKey(e => e.TeacherId)
+          .OnDelete(DeleteBehavior.Restrict);
+
         entity.Property(e => e.CreatedAt)
           .IsRequired()
           .HasDefaultValueSql("NOW() AT TIME ZONE 'UTC'");
       });
+
+      // Subjects and teachers are never deleted, only archived: the join rows go only with the competition.
+      modelBuilder.Entity<Competition>()
+        .HasMany(c => c.Subjects)
+        .WithMany(s => s.Competitions)
+        .UsingEntity(j => j.ToTable("CompetitionSubjects"));
+
+      modelBuilder.Entity<Competition>()
+        .HasMany(c => c.Teachers)
+        .WithMany(t => t.Competitions)
+        .UsingEntity(j => j.ToTable("CompetitionTeachers"));
+
+      modelBuilder.Entity<Subject>().Property(s => s.Name).IsRequired().HasMaxLength(ReferenceItemRules.MaxNameLength);
+      modelBuilder.Entity<Teacher>().Property(t => t.Name).IsRequired().HasMaxLength(ReferenceItemRules.MaxNameLength);
 
       modelBuilder.Entity<Competition>()
         .Property(c => c.Forms)

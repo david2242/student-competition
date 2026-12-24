@@ -8,6 +8,7 @@ using Workspace.Backend.Data;
 using Workspace.Backend.Dtos.LanguageExam;
 using Workspace.Backend.Models;
 using Workspace.Backend.Services.LanguageExamService;
+using Workspace.Backend.Services.ReferenceListService;
 using Workspace.Backend.Test.Infrastructure;
 
 namespace Workspace.Backend.Test.Services;
@@ -36,9 +37,12 @@ public class LanguageExamServiceTests : TestBase<LanguageExamService>
         var userStoreMock = new Mock<IUserStore<IdentityUser>>();
         _userManagerMock = new Mock<UserManager<IdentityUser>>(userStoreMock.Object, null!, null!, null!, null!, null!, null!, null!, null!);
 
-        _service = new LanguageExamService(Mapper, _context, _userManagerMock.Object);
+        _service = new LanguageExamService(Mapper, _context, _userManagerMock.Object, new TeacherListService(_context, Mapper));
 
         _context.Students.Add(new Student { Id = 1, FirstName = "Anna", LastName = "Kiss" });
+        _context.Teachers.AddRange(
+            new Teacher { Id = 1, Name = "Tóth Gabriella" },
+            new Teacher { Id = 2, Name = "Régi Tanár", IsArchived = true });
         _context.SaveChanges();
     }
 
@@ -56,13 +60,78 @@ public class LanguageExamServiceTests : TestBase<LanguageExamService>
 
     private static AddLanguageExamRequestDto NewExam(DateOnly date) => new()
     {
-        StudentId = 1, ClassYear = 10, ClassLetter = "B", Language = "Angol", Level = "B2", Type = "Komplex", Teacher = "Tanár", ExamBody = "ECL", Date = date
+        StudentId = 1, ClassYear = 10, ClassLetter = "B", Language = "Angol", Level = "B2", Type = "Komplex", TeacherId = 1, ExamBody = "ECL", Date = date
     };
 
     private static UpdateLanguageExamRequestDto ExamUpdate(DateOnly date) => new()
     {
-        StudentId = 1, ClassYear = 10, ClassLetter = "B", Language = "Angol", Level = "B2", Type = "Komplex", Teacher = "Tanár", ExamBody = "ECL", Date = date
+        StudentId = 1, ClassYear = 10, ClassLetter = "B", Language = "Angol", Level = "B2", Type = "Komplex", TeacherId = 1, ExamBody = "ECL", Date = date
     };
+
+    // --- Teacher from the list (#168) ---
+
+    [Test]
+    public async Task AddAsync_WithActiveTeacher_ReturnsTheTeacherFromTheList()
+    {
+        SetupUser("contributor-1", isAdmin: false);
+
+        var result = await _service.AddAsync(NewExam(Today), "contributor-1");
+
+        result.Teacher.Id.Should().Be(1);
+        result.Teacher.Name.Should().Be("Tóth Gabriella");
+    }
+
+    [Test]
+    public async Task AddAsync_WithArchivedTeacher_ThrowsValidation()
+    {
+        SetupUser("contributor-1", isAdmin: false);
+        var dto = NewExam(Today);
+        dto.TeacherId = 2;
+
+        Func<Task> act = () => _service.AddAsync(dto, "contributor-1");
+
+        await act.Should().ThrowAsync<Workspace.Backend.Exceptions.ValidationException>().WithMessage("*Régi Tanár*");
+        _context.LanguageExams.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task AddAsync_WithUnknownTeacher_ThrowsValidation()
+    {
+        SetupUser("contributor-1", isAdmin: false);
+        var dto = NewExam(Today);
+        dto.TeacherId = 99;
+
+        Func<Task> act = () => _service.AddAsync(dto, "contributor-1");
+
+        await act.Should().ThrowAsync<Workspace.Backend.Exceptions.ValidationException>();
+    }
+
+    [Test]
+    public async Task UpdateAsync_KeepingTheArchivedTeacherAlreadyOnTheExam_Succeeds()
+    {
+        SetupUser("contributor-1", isAdmin: false);
+        _context.LanguageExams.Add(new LanguageExam { Id = 1, StudentId = 1, TeacherId = 2, CreatorId = "contributor-1", Date = Today });
+        await _context.SaveChangesAsync();
+        var dto = ExamUpdate(Today);
+        dto.TeacherId = 2;
+
+        var result = await _service.UpdateAsync(1, dto, "contributor-1");
+
+        result.Teacher.Name.Should().Be("Régi Tanár");
+    }
+
+    [Test]
+    public async Task SearchAsync_ByTeacherId_ReturnsOnlyThatTeachersExams()
+    {
+        _context.LanguageExams.AddRange(
+            new LanguageExam { Id = 1, StudentId = 1, TeacherId = 1, Date = Today },
+            new LanguageExam { Id = 2, StudentId = 1, TeacherId = 2, Date = Today });
+        await _context.SaveChangesAsync();
+
+        var result = await _service.SearchAsync(new LanguageExamSearchRequestDto { TeacherId = 2 });
+
+        result.Should().ContainSingle().Which.Id.Should().Be(2);
+    }
 
     [Test]
     public async Task AddAsync_ContributorWithDateInCurrentSchoolYear_Succeeds()

@@ -6,6 +6,7 @@ import { WelcomeComponent } from "@/app/components/pages/welcome/welcome.compone
 import { UserListComponent } from "@/app/components/pages/user/user-list/user-list.component";
 import { UserEditorComponent } from "@/app/components/pages/user/user-editor/user-editor.component";
 import { UserAdminComponent } from "@/app/components/pages/user/user-admin/user-admin.component";
+import { MasterDataComponent } from "@/app/components/pages/master-data/master-data.component";
 import { adminGuard } from "@/app/guards/admin.guard";
 import { guestGuard } from '@/app/guards/guest.guard';
 import { ProfileComponent } from "@/app/components/pages/user/profile/profile.component";
@@ -24,6 +25,7 @@ export const appRoutes: Route[] = [
       { path: ':id/edit', component: UserEditorComponent }
     ]
   },
+  { path: 'admin/master-data', component: MasterDataComponent, canActivate: [adminGuard] },
   { path: 'competition', component: CompetitionListComponent },
   { path: 'competition/:id', component: CompetitionEditorComponent },
   { path: 'competition-editor', component: CompetitionEditorComponent },

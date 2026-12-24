@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ReferenceListService } from '@/app/services/reference-list.service';
 import { CompetitionListComponent } from './competition-list.component';
 import { of, BehaviorSubject } from "rxjs";
 import { CompetitionService } from "@/app/services/competition.service";
@@ -31,6 +32,7 @@ describe('CompetitionListComponent', () => {
         { provide: CompetitionService, useValue: mockCompetitionService },
         { provide: NotificationService, useValue: mockNotificationService },
         { provide: AuthService, useValue: mockAuthService },
+        { provide: ReferenceListService, useValue: { getAll: () => of([]) } },
       ]
     }).compileComponents();
 

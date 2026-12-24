@@ -29,7 +29,7 @@ describe('Nyelvvizsga rögzítése (tanárként)', () => {
     cy.get('#level').select('B2');
     cy.get('#type').select('Írásbeli');
     cy.get('#examBody').select('ORIGÓ');
-    cy.get('#teacher').type('Leszkovszki Anna');
+    cy.get('#teacherId').select('Leszkovszki Anna'); // from the seeded teacher list
     cy.get('#date').type(localToday());
     cy.get('#date').blur();
 
@@ -44,7 +44,7 @@ describe('Nyelvvizsga rögzítése (tanárként)', () => {
     cy.visit('/language-exams/new');
     cy.get('#date').type('2019-10-15');
     cy.get('#date').blur();
-    cy.get('#teacher').click();
+    cy.get('#teacherId').focus();
     cy.contains('aktuális tanévben kell lennie').should('be.visible');
   });
 });

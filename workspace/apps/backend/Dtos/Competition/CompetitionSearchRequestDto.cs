@@ -3,8 +3,8 @@ namespace Workspace.Backend.Dtos.Competition;
 public class CompetitionSearchRequestDto
 {
     public string? Name { get; set; }
-    public string? Subject { get; set; }
-    public string? Teacher { get; set; }
+    public int? SubjectId { get; set; }
+    public int? TeacherId { get; set; }
     public string? Level { get; set; }
     public string? Round { get; set; }
     public DateOnly? DateFrom { get; set; }

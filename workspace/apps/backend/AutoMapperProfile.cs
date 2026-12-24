@@ -4,6 +4,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Identity;
 using Workspace.Backend.Dtos.Competition;
 using Workspace.Backend.Dtos.LanguageExam;
+using Workspace.Backend.Dtos.Reference;
 using Workspace.Backend.Dtos.Student;
 using Workspace.Backend.Dtos.User;
 using Workspace.Backend.Models;
@@ -14,7 +15,12 @@ public class AutoMapperProfile : Profile
 {
   public AutoMapperProfile()
   {
+    CreateMap<Subject, ReferenceItemDto>();
+    CreateMap<Teacher, ReferenceItemDto>();
+
     CreateMap<Competition, GetCompetitionResponseDto>()
+      .ForMember(dest => dest.Subjects, opt => opt.MapFrom(src => src.Subjects.OrderBy(s => s.Name, ReferenceItemRules.NameComparer)))
+      .ForMember(dest => dest.Teachers, opt => opt.MapFrom(src => src.Teachers.OrderBy(t => t.Name, ReferenceItemRules.NameComparer)))
       .ForMember(dest => dest.Forms, opt => opt.MapFrom(src => src.Forms ?? Array.Empty<string>()))
       .ForMember(dest => dest.CreatorId, opt => opt.MapFrom(src => src.CreatorId))
       .ForMember(dest => dest.Participants, opt => opt.MapFrom(src => src.CompetitionParticipants));
@@ -32,6 +38,8 @@ public class AutoMapperProfile : Profile
       .ForMember(dest => dest.LanguageExams, opt => opt.Ignore());
 
     CreateMap<UpdateCompetitionRequestDto, Competition>()
+      .ForMember(dest => dest.Subjects, opt => opt.Ignore())
+      .ForMember(dest => dest.Teachers, opt => opt.Ignore())
       .ForMember(dest => dest.Id, opt => opt.Ignore())
       .ForMember(dest => dest.CompetitionParticipants, opt => opt.Ignore())
       .ForMember(dest => dest.Created, opt => opt.Ignore())
@@ -40,6 +48,8 @@ public class AutoMapperProfile : Profile
       .ForMember(dest => dest.Creator, opt => opt.Ignore());
 
     CreateMap<AddCompetitionRequestDto, Competition>()
+      .ForMember(dest => dest.Subjects, opt => opt.Ignore())
+      .ForMember(dest => dest.Teachers, opt => opt.Ignore())
       .ForMember(dest => dest.Id, opt => opt.Ignore())
       .ForMember(dest => dest.CompetitionParticipants, opt => opt.Ignore())
       .ForMember(dest => dest.Created, opt => opt.Ignore())

@@ -10,6 +10,7 @@ using Workspace.Backend.Models;
 using Workspace.Backend.Dtos.Competition;
 using Workspace.Backend.Dtos.Student;
 using Workspace.Backend.Services.CompetitionService;
+using Workspace.Backend.Services.ReferenceListService;
 using Workspace.Backend.Test.Infrastructure;
 
 namespace Workspace.Backend.Test.Services;
@@ -41,7 +42,9 @@ public class CompetitionServiceTests : TestBase<CompetitionService>
         
         _httpContextAccessorMock = new Mock<IHttpContextAccessor>();
 
-        _service = new CompetitionService(Mapper, _context, _userManagerMock.Object, _httpContextAccessorMock.Object);
+        _service = new CompetitionService(
+            Mapper, _context, _userManagerMock.Object, _httpContextAccessorMock.Object,
+            new SubjectListService(_context, Mapper), new TeacherListService(_context, Mapper));
     }
 
     [TearDown]
@@ -211,12 +214,20 @@ public class CompetitionServiceTests : TestBase<CompetitionService>
         var student2 = new Student { Id = 2, FirstName = "Kiss", LastName = "Béla" };
         _context.Students.AddRange(student1, student2);
 
+        var matematika = new Subject { Id = 1, Name = "Matematika" };
+        var fizika = new Subject { Id = 2, Name = "Fizika" };
+        var kemia = new Subject { Id = 3, Name = "Kémia" };
+        var kovacs = new Teacher { Id = 1, Name = "Kovács Tanár" };
+        var nagy = new Teacher { Id = 2, Name = "Nagy Tanár" };
+        _context.Subjects.AddRange(matematika, fizika, kemia);
+        _context.Teachers.AddRange(kovacs, nagy);
+
         var c1 = new Competition
         {
             Id = 10,
             Name = "OKTV Matematika",
-            Subject = new[] { "Matematika" },
-            Teacher = new[] { "Kovács Tanár" },
+            Subjects = { matematika },
+            Teachers = { kovacs },
             Level = Models.Level.National,
             Round = Models.Round.National,
             Date = new DateOnly(2025, 3, 1),
@@ -226,8 +237,8 @@ public class CompetitionServiceTests : TestBase<CompetitionService>
         {
             Id = 11,
             Name = "Fizika verseny",
-            Subject = new[] { "Fizika" },
-            Teacher = new[] { "Nagy Tanár" },
+            Subjects = { fizika },
+            Teachers = { nagy },
             Level = Models.Level.Local,
             Round = Models.Round.School,
             Date = new DateOnly(2024, 11, 15),
@@ -237,8 +248,8 @@ public class CompetitionServiceTests : TestBase<CompetitionService>
         {
             Id = 12,
             Name = "Kémia olimpia",
-            Subject = new[] { "Kémia" },
-            Teacher = new[] { "Kovács Tanár" },
+            Subjects = { kemia },
+            Teachers = { kovacs },
             Level = Models.Level.Regional,
             Round = Models.Round.Regional,
             Date = new DateOnly(2025, 1, 20),
@@ -273,19 +284,19 @@ public class CompetitionServiceTests : TestBase<CompetitionService>
     }
 
     [Test]
-    public async Task SearchCompetitions_BySubject_ReturnsInMemoryMatch()
+    public async Task SearchCompetitions_BySubjectId_ReturnsOnlyThatSubject()
     {
         await SeedSearchData();
-        var result = await _service.SearchCompetitionsAsync(new CompetitionSearchRequestDto { Subject = "fizik" });
+        var result = await _service.SearchCompetitionsAsync(new CompetitionSearchRequestDto { SubjectId = 2 });
         result.Should().HaveCount(1);
         result[0].Name.Should().Be("Fizika verseny");
     }
 
     [Test]
-    public async Task SearchCompetitions_ByTeacher_ReturnsInMemoryMatch()
+    public async Task SearchCompetitions_ByTeacherId_ReturnsOnlyThatTeacher()
     {
         await SeedSearchData();
-        var result = await _service.SearchCompetitionsAsync(new CompetitionSearchRequestDto { Teacher = "Kovács" });
+        var result = await _service.SearchCompetitionsAsync(new CompetitionSearchRequestDto { TeacherId = 1 });
         result.Should().HaveCount(2);
     }
 
@@ -365,7 +376,7 @@ public class CompetitionServiceTests : TestBase<CompetitionService>
         await SeedSearchData();
         var result = await _service.SearchCompetitionsAsync(new CompetitionSearchRequestDto
         {
-            Teacher = "Kovács",
+            TeacherId = 1,
             Level = Models.Level.National
         });
         result.Should().HaveCount(1);
@@ -381,8 +392,6 @@ public class CompetitionServiceTests : TestBase<CompetitionService>
         {
             Id = 20,
             Name = "OKTV Fizika",
-            Subject = new[] { "Fizika" },
-            Teacher = new[] { "Tanár" },
             Level = Models.Level.National,
             Round = "OKTV_ROUND_TWO",
             Date = new DateOnly(2025, 2, 10),
@@ -463,5 +472,105 @@ public class CompetitionServiceTests : TestBase<CompetitionService>
 
         await act.Should().ThrowAsync<UnauthorizedAccessException>();
         (await _context.Competitions.FindAsync(1))!.Date.Should().Be(Today);
+    }
+
+    // --- Subjects and teachers from the lists (#168) ---
+
+    private void SeedLists()
+    {
+        _context.Subjects.AddRange(
+            new Subject { Id = 1, Name = "Matematika" },
+            new Subject { Id = 2, Name = "Ásványtan", IsArchived = true });
+        _context.Teachers.AddRange(
+            new Teacher { Id = 1, Name = "Tóth Gabriella" },
+            new Teacher { Id = 2, Name = "Albert Judit" },
+            new Teacher { Id = 3, Name = "Régi Tanár", IsArchived = true });
+        _context.SaveChanges();
+    }
+
+    [Test]
+    public async Task AddCompetition_WithActiveItems_SavesThemSortedInTheResponse()
+    {
+        SetupUser("contributor-1", isAdmin: false);
+        SeedLists();
+        var request = NewCompetition(Today);
+        request.SubjectIds = new List<int> { 1 };
+        request.TeacherIds = new List<int> { 1, 2 };
+
+        var result = await _service.AddCompetition(request, "contributor-1");
+
+        var saved = result.Single();
+        saved.Subjects.Select(s => s.Name).Should().Equal("Matematika");
+        saved.Teachers.Select(t => t.Name).Should().Equal("Albert Judit", "Tóth Gabriella");
+    }
+
+    [Test]
+    public async Task AddCompetition_WithArchivedSubject_ThrowsValidationAndSavesNothing()
+    {
+        SetupUser("contributor-1", isAdmin: false);
+        SeedLists();
+        var request = NewCompetition(Today);
+        request.SubjectIds = new List<int> { 2 };
+
+        Func<Task> act = () => _service.AddCompetition(request, "contributor-1");
+
+        await act.Should().ThrowAsync<Workspace.Backend.Exceptions.ValidationException>().WithMessage("*Ásványtan*");
+        _context.Competitions.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task AddCompetition_WithUnknownTeacher_ThrowsValidation()
+    {
+        SetupUser("contributor-1", isAdmin: false);
+        SeedLists();
+        var request = NewCompetition(Today);
+        request.SubjectIds = new List<int> { 1 };
+        request.TeacherIds = new List<int> { 99 };
+
+        Func<Task> act = () => _service.AddCompetition(request, "contributor-1");
+
+        await act.Should().ThrowAsync<Workspace.Backend.Exceptions.ValidationException>();
+    }
+
+    private async Task SeedCompetitionWithArchivedTeacher()
+    {
+        SeedLists();
+        var competition = new Competition
+        {
+            Id = 1, Name = "Régi verseny", Date = Today, CreatorId = "contributor-1",
+            Subjects = { _context.Subjects.Find(1)! },
+            Teachers = { _context.Teachers.Find(3)! }
+        };
+        _context.Competitions.Add(competition);
+        await _context.SaveChangesAsync();
+    }
+
+    private static UpdateCompetitionRequestDto UpdateWith(List<int> teacherIds) => new()
+    {
+        Name = "Régi verseny", Location = "Loc", Date = Today,
+        SubjectIds = new List<int> { 1 }, TeacherIds = teacherIds
+    };
+
+    [Test]
+    public async Task UpdateCompetition_KeepingTheArchivedTeacherAlreadyOnIt_Succeeds()
+    {
+        SetupUser("contributor-1", isAdmin: false);
+        await SeedCompetitionWithArchivedTeacher();
+
+        var result = await _service.UpdateCompetition(1, UpdateWith(new List<int> { 3, 1 }), "contributor-1");
+
+        result.Teachers.Select(t => t.Name).Should().Equal("Régi Tanár", "Tóth Gabriella");
+    }
+
+    [Test]
+    public async Task UpdateCompetition_ReplacingTheArchivedTeacher_ThenAddingItBack_ThrowsValidation()
+    {
+        SetupUser("contributor-1", isAdmin: false);
+        await SeedCompetitionWithArchivedTeacher();
+        await _service.UpdateCompetition(1, UpdateWith(new List<int> { 1 }), "contributor-1");
+
+        Func<Task> act = () => _service.UpdateCompetition(1, UpdateWith(new List<int> { 1, 3 }), "contributor-1");
+
+        await act.Should().ThrowAsync<Workspace.Backend.Exceptions.ValidationException>().WithMessage("*Régi Tanár*");
     }
 }
